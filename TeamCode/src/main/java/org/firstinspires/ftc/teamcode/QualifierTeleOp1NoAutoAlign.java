@@ -49,7 +49,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
     // ---------------- State ----------------
     private double targetVelocity = 2000;
     private double polTargetVel = 1250;
-    private double necTargetVel = 1600;
+    private double necTargetVel= 1600;
 
     // Non-blocking timer for flower servo
     private final ElapsedTime flowerTimer = new ElapsedTime();
@@ -68,7 +68,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
 
-// ---------------- Hardware map ----------------
+        // ---------------- Hardware map ----------------
         frontLeftMotor = hardwareMap.dcMotor.get("fl");
         backLeftMotor = hardwareMap.dcMotor.get("bl");
         frontRightMotor = hardwareMap.dcMotor.get("fr");
@@ -82,7 +82,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
         flowerServo = hardwareMap.get(CRServo.class, "fs");
         flowerServo2 = hardwareMap.get(CRServo.class, "fs2");
 
-// ---------------- Drive setup ----------------
+        // ---------------- Drive setup ----------------
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -95,7 +95,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
 
-// ---------------- Turret setup ----------------
+        // ---------------- Turret setup ----------------
         pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         pollenTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         pollenTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -105,7 +105,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
         nectarTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         nectarTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-// ---------------- IMU ----------------
+        // ---------------- IMU ----------------
         IMU imu = hardwareMap.get(IMU.class, "imu");
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
@@ -123,7 +123,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-// ---------------- Drive (field-centric) ----------------
+            // ---------------- Drive (field-centric) ----------------
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
             double rx = gamepad1.right_stick_x;
@@ -153,11 +153,11 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
             frontRightMotor.setPower(frP * scale);
             backRightMotor.setPower(brP * scale);
 
-// ---------------- Intake ----------------
+            // ---------------- Intake ----------------
             double intakePower = gamepad1.left_trigger - gamepad1.right_trigger;
-            intake.setPower(intakePower * 0.8);
+            intake.setPower(intakePower*0.8);
 
-// ---------------- Turrets ----------------
+            // ---------------- Turrets ----------------
             if (gamepad2.a) {
                 pollenTurret.setVelocity(polTargetVel);
             } else if (Math.abs(intakePower) > 0.05) {
@@ -179,7 +179,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
                 nectarTurret.setVelocity(0);
             }
 
-// ---------------- Simultaneous Dual Flower Servos ----------------
+            // ---------------- Simultaneous Dual Flower Servos ----------------
             int flowerDuration = isFlowerUp ? 300 : 150; // 300ms going UP, 150ms going DOWN
             if (gamepad2.dpad_up) {
                 flowerServo.setPower(1.0);
@@ -192,9 +192,6 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
                 flowerServo2.setPower(-1.0);
                 flowerTimer.reset();
                 flowerRunning = true;
-            } else if (!flowerRunning || flowerTimer.milliseconds() >= 300) {
-                flowerServo.setPower(0.0);
-                flowerServo2.setPower(0.0);
                 isFlowerUp = false;
             } else if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
                 flowerRunning = false;
@@ -207,12 +204,12 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
                 }
             }
 
-// ---------------- Feeder Control ----------------
+            // ---------------- Feeder Control ----------------
             double pollenVel = pollenTurret.getVelocity();
             double nectarVel = nectarTurret.getVelocity();
 
-            boolean pollenOnTarget = gamepad2.a && (Math.abs(pollenVel - polTargetVel) <= polTargetVel * .1);
-            boolean nectarOnTarget = gamepad2.b && (Math.abs(nectarVel - necTargetVel) <= necTargetVel * .1);
+            boolean pollenOnTarget = gamepad2.a && (Math.abs(pollenVel - polTargetVel) <= polTargetVel*.1);
+            boolean nectarOnTarget = gamepad2.b && (Math.abs(nectarVel - necTargetVel) <= necTargetVel*.1);
 
             boolean autoFeed = false;
             if (gamepad2.a && gamepad2.b) {
@@ -235,7 +232,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
                 feeder.setPower(0.0);
             }
 
-// ---------------- Telemetry ----------------
+            // ---------------- Telemetry ----------------
             telemetry.addData("Heading (deg)", Math.toDegrees(botHeading));
             telemetry.addData("Pollen vel", pollenTurret.getVelocity());
             telemetry.addData("Nectar vel", nectarTurret.getVelocity());
@@ -245,7 +242,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
             telemetry.update();
         }
 
-// ---------------- Shutdown ----------------
+        // ---------------- Shutdown ----------------
         pollenTurret.setVelocity(0);
         pollenTurret.setPower(0);
         nectarTurret.setVelocity(0);
