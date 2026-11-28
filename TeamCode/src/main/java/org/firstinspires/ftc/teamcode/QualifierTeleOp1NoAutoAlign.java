@@ -54,6 +54,7 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
     // Non-blocking timer for flower servo
     private final ElapsedTime flowerTimer = new ElapsedTime();
     private boolean flowerRunning = false;
+    private boolean isFlowerUp = false;
 
     // Currently unused (servo aiming)
     private double pollenPos = 0.5;
@@ -179,20 +180,28 @@ public class QualifierTeleOp1NoAutoAlign extends LinearOpMode {
             }
 
             // ---------------- Simultaneous Dual Flower Servos ----------------
+            int flowerDuration = isFlowerUp ? 300 : 150; // 300ms going UP, 150ms going DOWN
             if (gamepad2.dpad_up) {
                 flowerServo.setPower(1.0);
                 flowerServo2.setPower(1.0);
                 flowerTimer.reset();
                 flowerRunning = true;
+                isFlowerUp = true;
             } else if (gamepad2.dpad_down) {
                 flowerServo.setPower(-1.0);
                 flowerServo2.setPower(-1.0);
                 flowerTimer.reset();
                 flowerRunning = true;
-            } else if (!flowerRunning || flowerTimer.milliseconds() >= 300) {
-                flowerServo.setPower(0.0);
-                flowerServo2.setPower(0.0);
+                isFlowerUp = false;
+            } else if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
                 flowerRunning = false;
+                if (isFlowerUp) {
+                    flowerServo.setPower(0.15);  // Small holding power to stay UP against gravity
+                    flowerServo2.setPower(0.15); // Small holding power to stay UP against gravity
+                } else {
+                    flowerServo.setPower(0.0);   // Stop when DOWN
+                    flowerServo2.setPower(0.0);  // Stop when DOWN
+                }
             }
 
             // ---------------- Feeder Control ----------------
