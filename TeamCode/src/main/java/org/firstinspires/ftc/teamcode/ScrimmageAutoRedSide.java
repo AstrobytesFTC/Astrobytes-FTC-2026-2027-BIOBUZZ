@@ -16,6 +16,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
@@ -72,6 +73,9 @@ public class ScrimmageAutoRedSide extends LinearOpMode {
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
+        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
+
 
         pollenServo = hardwareMap.get(Servo.class, "ps");
         nectarServo = hardwareMap.get(Servo.class, "ns");
@@ -116,7 +120,8 @@ public class ScrimmageAutoRedSide extends LinearOpMode {
 //                        new stopShot()
                 ))
                 .strafeTo(new Vector2d(21, -54))
-                .strafeTo(new Vector2d(-28, -60))
+                .strafeTo(new Vector2d(-31, -58))
+                .turnTo(Math.toRadians(90))
                 .build();
 
         Actions.runBlocking(Scrimmage2Auto);
