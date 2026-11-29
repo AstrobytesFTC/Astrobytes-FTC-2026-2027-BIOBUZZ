@@ -81,9 +81,19 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private boolean intakeHighSpeed = false;
     private boolean lastOptions = false;
 
+    // Servo 360° aiming state
+    private static final double TURRET_RANGE_DEG = 360.0;
+    private double pollenPos = POLLEN_FORWARD;
+    private double nectarPos = NECTAR_FORWARD;
+
     // Auto-align starts OFF. Gamepad 2 D-pad LEFT turns it on;
     // RIGHT turns it off and re-centers both turrets.
     private boolean alignOn = false;
+
+    private double aim(double x, double y, double current) {
+        if (Math.hypot(x, y) < 0.5) return current; // stick released, hold position
+        return Range.clip(0.5 + Math.toDegrees(Math.atan2(x, -y)) / TURRET_RANGE_DEG, 0.0, 1.0);
+    }
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -286,7 +296,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             lastDpadUp = dpadUp;
             lastDpadDown = dpadDown;
 
-            int flowerDuration = isFlowerUp ? 300 : 180; // 300ms UP, 160ms DOWN
+            int flowerDuration = isFlowerUp ? 300 : 230; // 300ms UP, 160ms DOWN
 
             if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
                 flowerRunning = false;
@@ -356,9 +366,17 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             if (alignOn) {
                 pollenAligner.update(result, telemetry, "Pollen");
                 nectarAligner.update(result, telemetry, "Nectar");
+                pollenPos = pollenAligner.getPosition();
+                nectarPos = nectarAligner.getPosition();
             } else {
                 pollenAligner.resetTimer();
                 nectarAligner.resetTimer();
+
+                // Gamepad 2 Joystick 360° Manual Aiming when Auto-Align is OFF
+                pollenPos = aim(gamepad2.left_stick_x, gamepad2.left_stick_y, pollenPos);
+                nectarPos = aim(gamepad2.right_stick_x, gamepad2.right_stick_y, nectarPos);
+                pollenServo.setPosition(pollenPos);
+                nectarServo.setPosition(nectarPos);
             }
 
             // ---------------- Telemetry ----------------
@@ -369,8 +387,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             telemetry.addData("Flower 1 power", flowerServo.getPower());
             telemetry.addData("Flower 2 power", flowerServo2.getPower());
 
-            telemetry.addData("Pollen servo position", pollenAligner.getPosition());
-            telemetry.addData("Nectar servo position", nectarAligner.getPosition());
+            telemetry.addData("Pollen servo position", pollenPos);
+            telemetry.addData("Nectar servo position", nectarPos);
             telemetry.addData("Pollen alignment error", pollenAligner.getLastError());
             telemetry.addData("Nectar alignment error", nectarAligner.getLastError());
             telemetry.addData("Tags seen",
