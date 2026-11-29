@@ -275,37 +275,21 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 nectarTurret.setVelocity(0);
             }
 
-            // ---------------- Simultaneous dual flower servos (Single-press trigger) ----------------
-            boolean dpadUp = gamepad2.dpad_up;
-            boolean dpadDown = gamepad2.dpad_down;
-
-            if (dpadUp && !lastDpadUp) {
+            // ---------------- Dual Flower Servos (Direct Hold / Instant Stop) ----------------
+            if (gamepad2.dpad_up) {
                 flowerServo.setPower(1.0);
                 flowerServo2.setPower(1.0);
-                flowerTimer.reset();
-                flowerRunning = true;
                 isFlowerUp = true;
-            } else if (dpadDown && !lastDpadDown) {
-                flowerServo.setPower(-0.7);  // Increased down power for full travel
-                flowerServo2.setPower(-0.7); // Increased down power for full travel
-                flowerTimer.reset();
-                flowerRunning = true;
+            } else if (gamepad2.dpad_down) {
+                flowerServo.setPower(-1.0);  // Full -1.0 power so it drives down completely
+                flowerServo2.setPower(-1.0);
                 isFlowerUp = false;
-            }
-
-            lastDpadUp = dpadUp;
-            lastDpadDown = dpadDown;
-
-            int flowerDuration = isFlowerUp ? 300 : 280; // 300ms UP, 280ms DOWN
-
-            if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
-                flowerRunning = false;
-
+            } else {
                 if (isFlowerUp) {
-                    flowerServo.setPower(0.15);  // Small holding power to stay UP against gravity
+                    flowerServo.setPower(0.15);  // Gentle holding power ONLY when resting UP
                     flowerServo2.setPower(0.15);
                 } else {
-                    flowerServo.setPower(0.0);   // Stop when DOWN
+                    flowerServo.setPower(0.0);   // Complete 0.0 stop when DOWN (never goes back up)
                     flowerServo2.setPower(0.0);
                 }
             }
