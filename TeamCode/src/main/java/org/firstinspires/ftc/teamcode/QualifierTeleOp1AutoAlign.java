@@ -34,8 +34,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private static final boolean INVERT_ALL_DRIVE = false;
 
     // ---------------- Turret constants ----------------
-    private static final double POLLEN_TARGET_VELOCITY = 1300;
-    private static final double NECTAR_TARGET_VELOCITY = 1600;
+    private static final double POLLEN_TARGET_VELOCITY = 1350;
+    private static final double NECTAR_TARGET_VELOCITY = 1550;
     private static final double POLLEN_MAX_VELOCITY = 2800;
     private static final double NECTAR_MAX_VELOCITY = 2800;
 
