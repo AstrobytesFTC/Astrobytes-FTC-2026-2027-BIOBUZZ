@@ -34,7 +34,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private static final boolean INVERT_ALL_DRIVE = false;
 
     // ---------------- Turret constants ----------------
-    private static final double POLLEN_TARGET_VELOCITY = 1250;
+    private static final double POLLEN_TARGET_VELOCITY = 1300;
     private static final double NECTAR_TARGET_VELOCITY = 1600;
     private static final double POLLEN_MAX_VELOCITY = 2800;
     private static final double NECTAR_MAX_VELOCITY = 2800;
@@ -252,7 +252,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             }
 
             // ---------------- Simultaneous dual flower servos ----------------
-            int flowerDuration = isFlowerUp ? 300 : 150;
+            int flowerDuration = isFlowerUp ? 300 : 100; // 300ms UP, 75ms DOWN
 
             if (gamepad2.dpad_up) {
                 flowerServo.setPower(1.0);
@@ -261,8 +261,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 flowerRunning = true;
                 isFlowerUp = true;
             } else if (gamepad2.dpad_down) {
-                flowerServo.setPower(-1.0);
-                flowerServo2.setPower(-1.0);
+                flowerServo.setPower(-0.4);  // Reduced speed going down to prevent slamming
+                flowerServo2.setPower(-0.4); // Reduced speed going down to prevent slamming
                 flowerTimer.reset();
                 flowerRunning = true;
                 isFlowerUp = false;
