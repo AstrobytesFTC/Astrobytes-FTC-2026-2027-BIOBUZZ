@@ -286,8 +286,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 flowerRunning = true;
                 isFlowerUp = true;
             } else if (dpadDown && !lastDpadDown) {
-                flowerServo.setPower(-0.5);  // Moderate down power
-                flowerServo2.setPower(-0.5); // Moderate down power
+                flowerServo.setPower(-0.7);  // Increased down power for full travel
+                flowerServo2.setPower(-0.7); // Increased down power for full travel
                 flowerTimer.reset();
                 flowerRunning = true;
                 isFlowerUp = false;
@@ -296,7 +296,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             lastDpadUp = dpadUp;
             lastDpadDown = dpadDown;
 
-            int flowerDuration = isFlowerUp ? 300 : 230; // 300ms UP, 160ms DOWN
+            int flowerDuration = isFlowerUp ? 300 : 280; // 300ms UP, 280ms DOWN
 
             if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
                 flowerRunning = false;
@@ -366,17 +366,9 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             if (alignOn) {
                 pollenAligner.update(result, telemetry, "Pollen");
                 nectarAligner.update(result, telemetry, "Nectar");
-                pollenPos = pollenAligner.getPosition();
-                nectarPos = nectarAligner.getPosition();
             } else {
                 pollenAligner.resetTimer();
                 nectarAligner.resetTimer();
-
-                // Gamepad 2 Joystick 360° Manual Aiming when Auto-Align is OFF
-                pollenPos = aim(gamepad2.left_stick_x, gamepad2.left_stick_y, pollenPos);
-                nectarPos = aim(gamepad2.right_stick_x, gamepad2.right_stick_y, nectarPos);
-                pollenServo.setPosition(pollenPos);
-                nectarServo.setPosition(nectarPos);
             }
 
             // ---------------- Telemetry ----------------
