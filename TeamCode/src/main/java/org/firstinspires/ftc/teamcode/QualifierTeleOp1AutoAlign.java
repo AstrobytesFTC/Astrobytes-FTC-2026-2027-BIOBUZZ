@@ -74,6 +74,12 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private final ElapsedTime flowerTimer = new ElapsedTime();
     private boolean flowerRunning = false;
     private boolean isFlowerUp = false;
+    private boolean lastDpadUp = false;
+    private boolean lastDpadDown = false;
+
+    // Intake speed boost state (Base: 80%, Boost: 85%)
+    private boolean intakeHighSpeed = false;
+    private boolean lastOptions = false;
 
     // Auto-align starts OFF. Gamepad 2 D-pad LEFT turns it on;
     // RIGHT turns it off and re-centers both turrets.
@@ -197,8 +203,15 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             double rawYaw =
                     imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
-            // Reset field-centric forward direction.
-            if (gamepad1.options || gamepad1.back) {
+            // Toggle Intake Speed (Base 80% vs Boost 85%) on Gamepad 1 Options
+            boolean optionsPressed = gamepad1.options;
+            if (optionsPressed && !lastOptions) {
+                intakeHighSpeed = !intakeHighSpeed;
+            }
+            lastOptions = optionsPressed;
+
+            // Reset field-centric forward direction on Gamepad 1 Back button.
+            if (gamepad1.back) {
                 headingOffset = rawYaw;
             }
 
@@ -226,8 +239,9 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             backRightMotor.setPower(brP * scale);
 
             // ---------------- Intake ----------------
-            double intakePower = gamepad1.left_trigger - gamepad1.right_trigger;
-            intake.setPower(intakePower * 0.8);
+            double intakeScale = intakeHighSpeed ? 0.85 : 0.80;
+            double intakePower = (gamepad1.left_trigger - gamepad1.right_trigger) * intakeScale;
+            intake.setPower(intakePower);
 
             // ---------------- Turret velocity control ----------------
             if (gamepad2.a) {
@@ -251,29 +265,37 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 nectarTurret.setVelocity(0);
             }
 
-            // ---------------- Simultaneous dual flower servos ----------------
-            int flowerDuration = isFlowerUp ? 300 : 100; // 300ms UP, 75ms DOWN
+            // ---------------- Simultaneous dual flower servos (Single-press trigger) ----------------
+            boolean dpadUp = gamepad2.dpad_up;
+            boolean dpadDown = gamepad2.dpad_down;
 
-            if (gamepad2.dpad_up) {
+            if (dpadUp && !lastDpadUp) {
                 flowerServo.setPower(1.0);
                 flowerServo2.setPower(1.0);
                 flowerTimer.reset();
                 flowerRunning = true;
                 isFlowerUp = true;
-            } else if (gamepad2.dpad_down) {
-                flowerServo.setPower(-0.4);  // Reduced speed going down to prevent slamming
-                flowerServo2.setPower(-0.4); // Reduced speed going down to prevent slamming
+            } else if (dpadDown && !lastDpadDown) {
+                flowerServo.setPower(-0.5);  // Moderate down power
+                flowerServo2.setPower(-0.5); // Moderate down power
                 flowerTimer.reset();
                 flowerRunning = true;
                 isFlowerUp = false;
-            } else if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
+            }
+
+            lastDpadUp = dpadUp;
+            lastDpadDown = dpadDown;
+
+            int flowerDuration = isFlowerUp ? 300 : 180; // 300ms UP, 160ms DOWN
+
+            if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
                 flowerRunning = false;
 
                 if (isFlowerUp) {
-                    flowerServo.setPower(0.15);
+                    flowerServo.setPower(0.15);  // Small holding power to stay UP against gravity
                     flowerServo2.setPower(0.15);
                 } else {
-                    flowerServo.setPower(0.0);
+                    flowerServo.setPower(0.0);   // Stop when DOWN
                     flowerServo2.setPower(0.0);
                 }
             }
@@ -283,10 +305,10 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             double nectarVel = nectarTurret.getVelocity();
 
             boolean pollenOnTarget = gamepad2.a
-                    && Math.abs(pollenVel - polTargetVel) <= polTargetVel * 0.1;
+                    && Math.abs(pollenVel - polTargetVel) <= polTargetVel * 0.05;
 
             boolean nectarOnTarget = gamepad2.b
-                    && Math.abs(nectarVel - necTargetVel) <= necTargetVel * 0.1;
+                    && Math.abs(nectarVel - necTargetVel) <= necTargetVel * 0.05;
 
             boolean autoFeed = false;
 
@@ -326,6 +348,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
 
             // Shown first so these never get pushed off the screen.
             telemetry.addData("AUTO-ALIGN", alignOn ? "ON" : "OFF");
+            telemetry.addData("INTAKE SPEED", intakeHighSpeed ? "85% (BOOST)" : "80% (BASE)");
             telemetry.addData("ALLIANCE", allianceName() + " (tags " + tagRangeText() + ")");
 
             LLResult result = limelight.getLatestResult();
