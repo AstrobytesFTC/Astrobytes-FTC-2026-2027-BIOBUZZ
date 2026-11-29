@@ -18,7 +18,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
-
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Config
 @Autonomous(name = "Auto Red Corner Balls", group = "Autonomous")
@@ -120,7 +120,24 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
             return false;
         }
     }
+    public class waitForShooterSpeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            boolean pollenReady =
+                    Math.abs(pollenTurret.getVelocity() - velocityPowerNear)
+                            <= velocityPowerNear * 0.05;
 
+            telemetry.addData("Pollen speed", "%.0f ticks/s",
+                    pollenTurret.getVelocity());
+
+
+            telemetry.addData("Pollen ready", pollenReady);
+
+            telemetry.update();
+
+            return !pollenReady;
+        }
+    }
 
 
 
@@ -159,6 +176,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
                         new frontShot(),
                         //new SleepAction(2.5),
                         // First feed
+                        new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(1),
                         new stopFeed(),
@@ -166,7 +184,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
                         //new SleepAction(1.5), // Pause for flywheel RPM recovery
                         //Second feed
 
-
+                        new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(1),
                         new stopFeed(),
@@ -174,7 +192,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
                         //new SleepAction(1.5),
 
                         // Third feed
-
+                        new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(1),
                         new stopFeed()
