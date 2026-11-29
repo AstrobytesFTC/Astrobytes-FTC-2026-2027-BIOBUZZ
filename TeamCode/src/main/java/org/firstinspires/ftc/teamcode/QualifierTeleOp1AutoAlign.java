@@ -183,8 +183,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
         // Turret servos move to their forward (center) positions only after START.
-        pollenAligner.moveTo(POLLEN_FORWARD);
-        nectarAligner.moveTo(NECTAR_FORWARD);
+//        pollenAligner.moveTo(POLLEN_FORWARD);
+//        nectarAligner.moveTo(NECTAR_FORWARD);
         limelight.start();
 
         while (opModeIsActive()) {
@@ -317,8 +317,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 alignOn = false;
 
                 // Send both turrets back to their forward (center) positions.
-                pollenAligner.moveTo(POLLEN_FORWARD);
-                nectarAligner.moveTo(NECTAR_FORWARD);
+//                pollenAligner.moveTo(POLLEN_FORWARD);
+//                nectarAligner.moveTo(NECTAR_FORWARD);
             }
 
             // Switch which alliance's tags are tracked.
