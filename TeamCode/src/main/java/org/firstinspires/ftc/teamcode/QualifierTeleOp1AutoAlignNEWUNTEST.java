@@ -6,7 +6,6 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -48,9 +47,11 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private static final double POLLEN_STICK_SIGN = 1.0;
     private static final double NECTAR_STICK_SIGN = 1.0;
 
-    // ---------------- Flower CR servo constants ----------------
-    private static final int FLOWER_DURATION_MS = 400;   // full travel UP or DOWN
-    private static final double FLOWER_HOLD_POWER = 0.25; // holds UP against gravity
+    // ---------------- Flower positional servo presets ----------------
+    private static final double FLOWER1_UP = 0.80;
+    private static final double FLOWER1_DOWN = 0.20;
+    private static final double FLOWER2_UP = 0.80;
+    private static final double FLOWER2_DOWN = 0.20;
 
     // ---------------- Hardware ----------------
     private DcMotor frontLeftMotor;
@@ -63,8 +64,8 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private DcMotorEx pollenTurret;
     private DcMotorEx nectarTurret;
 
-    private CRServo flowerServo;
-    private CRServo flowerServo2;
+    private Servo flowerServo;
+    private Servo flowerServo2;
 
     private IMU imu;
     private Limelight3A limelight;
@@ -74,9 +75,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private final TurretLimelightCluster nectarAligner = new TurretLimelightCluster();
 
     // ---------------- State ----------------
-    // Non-blocking flower timer (default UP at start)
-    private final ElapsedTime flowerTimer = new ElapsedTime();
-    private boolean flowerRunning = false;
     private boolean isFlowerUp = true;
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
@@ -111,8 +109,8 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
 
-        flowerServo = hardwareMap.get(CRServo.class, "fs");
-        flowerServo2 = hardwareMap.get(CRServo.class, "fs2");
+        flowerServo = hardwareMap.get(Servo.class, "fs");
+        flowerServo2 = hardwareMap.get(Servo.class, "fs2");
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
@@ -168,10 +166,9 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
         limelight.pipelineSwitch(0);
 
         // ---------------- Flower servo init ----------------
-        // Apply holding power during INIT so the mechanism stays UP before the match.
+        flowerServo.setPosition(FLOWER1_UP);
+        flowerServo2.setPosition(FLOWER2_UP);
         isFlowerUp = true;
-        flowerServo.setPower(FLOWER_HOLD_POWER);
-        flowerServo2.setPower(FLOWER_HOLD_POWER);
 
         // ---------------- IMU setup ----------------
         imu = hardwareMap.get(IMU.class, "imu");
@@ -184,9 +181,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
         // Init loop: pick the alliance before pressing START.
         while (!isStarted() && !isStopRequested()) {
             checkAllianceButtons();
-
-            flowerServo.setPower(FLOWER_HOLD_POWER);
-            flowerServo2.setPower(FLOWER_HOLD_POWER);
 
             telemetry.addLine("Ready.");
             telemetry.addData("ALLIANCE", allianceName());
@@ -281,36 +275,22 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
                 nectarTurret.setVelocity(0);
             }
 
-            // ---------------- Flower CR servos (tap trigger) ----------------
+            // ---------------- Flower positional servos ----------------
             boolean dpadUp = gamepad2.dpad_up;
             boolean dpadDown = gamepad2.dpad_down;
 
             if (dpadUp && !lastDpadUp) {
-                flowerServo.setPower(1.0);
-                flowerServo2.setPower(1.0);
-                flowerTimer.reset();
-                flowerRunning = true;
                 isFlowerUp = true;
+                flowerServo.setPosition(FLOWER1_UP);
+                flowerServo2.setPosition(FLOWER2_UP);
             } else if (dpadDown && !lastDpadDown) {
-                flowerServo.setPower(-1.0);
-                flowerServo2.setPower(-1.0);
-                flowerTimer.reset();
-                flowerRunning = true;
                 isFlowerUp = false;
+                flowerServo.setPosition(FLOWER1_DOWN);
+                flowerServo2.setPosition(FLOWER2_DOWN);
             }
 
             lastDpadUp = dpadUp;
             lastDpadDown = dpadDown;
-
-            if (flowerRunning && flowerTimer.milliseconds() >= FLOWER_DURATION_MS) {
-                flowerRunning = false;
-            }
-
-            if (!flowerRunning) {
-                double holdPower = isFlowerUp ? FLOWER_HOLD_POWER : 0.0;
-                flowerServo.setPower(holdPower);
-                flowerServo2.setPower(holdPower);
-            }
 
             // ---------------- Feeder control ----------------
             double pollenVel = pollenTurret.getVelocity();
@@ -385,8 +365,8 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
             telemetry.addData("Nectar vel", nectarTurret.getVelocity());
             telemetry.addData("Feeder power", feeder.getPower());
             telemetry.addData("Flower", isFlowerUp ? "UP" : "DOWN");
-            telemetry.addData("Flower 1 power", flowerServo.getPower());
-            telemetry.addData("Flower 2 power", flowerServo2.getPower());
+            telemetry.addData("Flower 1 position", flowerServo.getPosition());
+            telemetry.addData("Flower 2 position", flowerServo2.getPosition());
 
             telemetry.addData("Pollen servo position", pollenAligner.getPosition());
             telemetry.addData("Nectar servo position", nectarAligner.getPosition());
@@ -407,7 +387,7 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
         feeder.setPower(0);
         intake.setPower(0);
 
-        // Flower servos are left at their holding power.
+        // Positional servos are not commanded to zero.
 
         pollenAligner.stop();
         nectarAligner.stop();
