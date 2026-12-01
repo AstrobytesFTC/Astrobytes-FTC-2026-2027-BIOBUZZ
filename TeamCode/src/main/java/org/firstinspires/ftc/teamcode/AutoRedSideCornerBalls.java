@@ -141,7 +141,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
     public class reverseFeed implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            feeder.setPower(-0.4);
+            feeder.setPower(-0.55);
             return false;
         }
     }
@@ -226,14 +226,14 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
                 .stopAndAdd(new SequentialAction(
                         new stopShot(),
                         new reverseFeed(),
-                        new SleepAction(0.25),
+                        new SleepAction(0.35),
                         new stopFeed(),
                         new frontShot(),
                         //new SleepAction(2.5),
                         // First feed
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(0.4),
+                        new SleepAction(0.5),
                         new stopFeed(),
 
                         //new SleepAction(1.5), // Pause for flywheel RPM recovery
@@ -241,7 +241,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(0.4),
+                        new SleepAction(0.5),
                         new stopFeed()
 
                         //new SleepAction(1.5),
@@ -265,15 +265,14 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                 //turn and go to the intake position & put the flower servo down
                 .turnTo(Math.toRadians(-90))
-                .strafeTo(new Vector2d(64, -33))
+                .strafeTo(new Vector2d(65, -33))
                 .stopAndAdd(new flowerDown())
                 .waitSeconds(0.25)
                 //.stopAndAdd(new stopFlower())
-
                 .stopAndAdd(new startIntake())
                 .stopAndAdd(new feedIn())
-                .strafeTo(new Vector2d(64, -53)) // Forward 5 inches
-                .strafeTo(new Vector2d(64, -33))
+                .strafeTo(new Vector2d(65, -53)) // Forward 5 inches
+                .strafeTo(new Vector2d(65, -33))
 
                 // second intake starts
                 .stopAndAdd(new flowerUp())

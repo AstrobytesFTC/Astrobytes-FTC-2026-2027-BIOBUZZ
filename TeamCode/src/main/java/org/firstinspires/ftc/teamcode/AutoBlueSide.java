@@ -1,275 +1,198 @@
-
 package org.firstinspires.ftc.teamcode;
 
+import androidx.annotation.NonNull;
+
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
+import com.acmerobotics.roadrunner.Vector2d;
+import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
-/*
- * This OpMode illustrates the concept of driving a path based on encoder counts.
- * The code is structured as a LinearOpMode
- *
- * The code REQUIRES that you DO have encoders on the wheels,
- *   otherwise you would use: RobotAutoDriveByTime;
- *
- *  This code ALSO requires that the drive Motors have been configured such that a positive
- *  power command moves them forward, and causes the encoders to count UP.
- *
- *   The desired path in this example is:
- *   - Drive forward for 22 inches
- *   - Spin right for 12 Inches
- *   - Drive Backward for 24 inches
- *   - Stop and close the claw.
- *
- *  The code is written using a method called: encoderDrive(speed, leftInches, rightInches, timeoutS)
- *  that performs the actual movement.
- *  This method assumes that each movement is relative to the last stopping place.
- *  There are other ways to perform encoder based moves, but this method is probably the simplest.
- *  This code uses the RUN_TO_POSITION mode to enable the Motor controllers to generate the run profile
- *
- * Use Android Studio to Copy this Class, and Paste it into your team's code folder with a new name.
- * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
- */
-@Disabled
-@Autonomous(name="Auto Blue Side", group="Robot")
-
+@Config
+@Autonomous(name = "Scrimmage Auto Blue Sideee", group = "Autonomous")
 public class AutoBlueSide extends LinearOpMode {
 
-    /* Declare OpMode members. */
-    private DcMotor frontLeftDrive   = null;
-    private DcMotor frontRightDrive  = null;
-    private DcMotor backLeftDrive = null;
-    private DcMotor backRightDrive = null;
-
     private DcMotor intake;
-
+    private DcMotorEx feeder;
     private DcMotorEx pollenTurret;
     private DcMotorEx nectarTurret;
-    private DcMotorEx feeder;
 
-    double targetVelocity = 100;
+    private Servo pollenServo;
+    private Servo nectarServo;
+    private Servo flowerServo;
 
-    private ElapsedTime runtime = new ElapsedTime();
+    public static double velocityPowerFar = 1300;
+    public static double velocityPowerNear = 1400;
 
-    // Calculate the COUNTS_PER_INCH for your specific drive train.
-    // Go to your motor vendor website to determine your motor's COUNTS_PER_MOTOR_REV
-    // For external drive gearing, set DRIVE_GEAR_REDUCTION as needed.
-    // For example, use a value of 2.0 for a 12-tooth spur gear driving a 24-tooth spur gear.
-    // This is gearing DOWN for less speed and more torque.
-    // For gearing UP, use a gear ratio less than 1.0. Note this will affect the direction of wheel rotation.
-    static final double     COUNTS_PER_MOTOR_REV    = 384.5 ;    // eg: TETRIX Motor Encoder
-    static final double     DRIVE_GEAR_REDUCTION    = 1.0 ;     // No External Gearing.
-    static final double     WHEEL_DIAMETER_INCHES   = 4.0 ;     // For figuring circumference
-    static final double     COUNTS_PER_INCH = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
-            (WHEEL_DIAMETER_INCHES * 3.1415);
-    static final double     DRIVE_SPEED             = 0.3;
-    static final double     TURN_SPEED              = 0.5;
-
-    @Override
-    public void runOpMode() {
-
-        // Initialize the drive system variables.
-        frontLeftDrive  = hardwareMap.get(DcMotor.class, "fL");
-        frontRightDrive = hardwareMap.get(DcMotor.class, "fR");
-        backLeftDrive  = hardwareMap.get(DcMotor.class, "bL");
-        backRightDrive = hardwareMap.get(DcMotor.class, "bR");
-
-        intake = hardwareMap.dcMotor.get("intake");
-        nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
-
-        pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
-        feeder = hardwareMap.get(DcMotorEx.class, "feeder");
-
-
-
-        // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
-        // When run, this OpMode should start both motors driving forward. So adjust these two lines based on your first test drive.
-        // Note: The settings here assume direct drive on left and right wheels.  Gear Reduction or 90 Deg drives may require direction flips
-        frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
-        backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        backRightDrive.setDirection(DcMotor.Direction.REVERSE);
-
-
-        frontLeftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        frontRightDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backLeftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backRightDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-
-        frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-
-        pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        nectarTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        pollenTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        nectarTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        pollenTurret.setDirection(DcMotorSimple.Direction.REVERSE);
-
-
-        // Send telemetry message to indicate successful Encoder reset
-        telemetry.addData("Starting at",  "%7d :%7d :%7d :%7d",
-                frontLeftDrive.getCurrentPosition(),
-                frontRightDrive.getCurrentPosition(),
-                backLeftDrive.getCurrentPosition(),
-                backRightDrive.getCurrentPosition());
-
-        telemetry.update();
-
-        // Wait for the game to start (driver presses START)
-        waitForStart();
-        if(isStopRequested()) return;
-
-        // Step through each leg of the path,
-        // Note: Reverse movement is obtained by setting a negative distance (not speed)
-        //TS ONLY MOVES FORWARD BECAUSE
-        encoderDrive(DRIVE_SPEED,  6, 6, 6, 6, 5.0);  // S1: Forward 22 Inches with 5 Sec timeout
-
-//        launchPollen();
-//        runIntake(0.7);
-//        runFeeder(1.0);
-//        sleep(2000);
-//        runIntake(0);
-//        runFeeder(0);
-//        stopTurrets();
-
-
-//        encoderDrive(DRIVE_SPEED, -3  , 3, 3, -3, 6.0); //Strafe left 40, testing vlaue
-////      encoderDrive(DRIVE_SPEED, -20  , 20, 20, -20, 4.0);
-//        // S2: strafe left 40 inches
-        encoderDrive(DRIVE_SPEED, 70, 70, 70, 70, 10); // Move forward 100 inches
-        encoderDrive(DRIVE_SPEED, -30, 30, 30, -30, 4.0); // strafe left 30 inches
-
-
-        //encoderDrive(TURN_SPEED, -40  , 40, 40, -40, 4.0);  // S2: Turn left 12 Inches with 4 Sec timeout, adjust value based on track width
-//        encoderDrive(DRIVE_SPEED, -24, -24, 4.0);  // S3: Reverse 24 Inches with 4 Sec timeout
-
-        telemetry.addData("Path", "Complete");
-        telemetry.update();
-        sleep(1000);  // pause to display final telemetry message.
-    }
-
-
-
-
-    /*
-     *  Method to perform a relative move, based on encoder counts.
-     *  Encoders are not reset as the move is based on the current position.
-     *  Move will stop if any of three conditions occur:
-     *  1) Move gets to the desired position
-     *  2) Move runs out of time
-     *  3) Driver stops the OpMode running.
-     */
-    public void encoderDrive(double speed, double frontLeftInches, double frontRightInches, double backLeftInches,
-                             double backRightInches, double timeoutS) {
-        int frontLeftTarget;
-        int frontRightTarget;
-        int backLeftTarget;
-        int backRightTarget;
-
-
-
-        // Ensure that the OpMode is still active
-        if (opModeIsActive()) {
-
-            // Determine new target position, and pass to motor controller
-            frontLeftTarget = frontLeftDrive.getCurrentPosition() + (int)(frontLeftInches * COUNTS_PER_INCH);
-
-            frontRightTarget = frontRightDrive.getCurrentPosition() + (int)(frontRightInches * COUNTS_PER_INCH);
-
-            backLeftTarget = backLeftDrive.getCurrentPosition() + (int)(backLeftInches * COUNTS_PER_INCH);
-
-            backRightTarget = backRightDrive.getCurrentPosition() + (int)(backRightInches * COUNTS_PER_INCH);
-
-            frontLeftDrive.setTargetPosition(frontLeftTarget);
-            frontRightDrive.setTargetPosition(frontRightTarget);
-            backLeftDrive.setTargetPosition(backLeftTarget);
-            backRightDrive.setTargetPosition(backRightTarget);
-
-            // Turn On RUN_TO_POSITION
-            frontRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            frontLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            backRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            backLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-
-            // reset the timeout time and start motion.
-            runtime.reset();
-            frontRightDrive.setPower(Math.abs(speed));
-            frontLeftDrive.setPower(Math.abs(speed));
-            backRightDrive.setPower(Math.abs(speed));
-            backLeftDrive.setPower(Math.abs(speed));
-
-
-            // keep looping while we are still active, and there is time left, and both motors are running.
-            // Note: We use (isBusy() && isBusy()) in the loop test, which means that when EITHER motor hits
-            // its target position, the motion will stop.  This is "safer" in the event that the robot will
-            // always end the motion as soon as possible. (we are using || as below)
-            // However, if you require that BOTH motors have finished their moves before the robot continues
-            // onto the next step, use (isBusy() || isBusy()) in the loop test.
-            while (opModeIsActive() &&
-                    (runtime.seconds() < timeoutS) &&
-                    (frontLeftDrive.isBusy() ||
-                            frontRightDrive.isBusy() ||
-                            backRightDrive.isBusy() ||
-                            backLeftDrive.isBusy() )) {
-
-
-                // Display it for the driver.
-                telemetry.addData("Running to",  " %7d :%7d :%7d :%7d", frontLeftTarget,  frontRightTarget, backLeftTarget, backRightTarget);
-                telemetry.addData("Currently at",  " at %7d :%7d :%7d :%7d",
-                        frontLeftDrive.getCurrentPosition(), frontRightDrive.getCurrentPosition(), backLeftDrive.getCurrentPosition(), backRightDrive.getCurrentPosition());
-                telemetry.update();
-            }
-
-            // Stop all motion;
-            frontLeftDrive.setPower(0);
-            frontRightDrive.setPower(0);
-            backLeftDrive.setPower(0);
-            backRightDrive.setPower(0);
-
-            // Turn off RUN_TO_POSITION
-            frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-            sleep(250);   // optional pause after each move.
+    public class frontShot implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            pollenTurret.setVelocity(velocityPowerNear);
+            return false;
         }
     }
 
-    public void launchPollen(){
-        pollenTurret.setVelocity(targetVelocity);
-
-    }
-    public void launchNectar(){
-        nectarTurret.setVelocity(targetVelocity);
-
-    }
-
-    public void runIntake(double power){
-        intake.setPower(power);
-
+    public class stopShot implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            pollenTurret.setVelocity(0);
+            return false;
+        }
     }
 
-    public void runFeeder(double power){
-        feeder.setPower(power);
-
+    public class feedIn implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(1);
+            return false;
+        }
     }
 
-    public void stopTurrets(){
-        pollenTurret.setVelocity(0);
-        nectarTurret.setVelocity(0);
+    public class stopFeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(0);
+            return false;
+        }
+    }
+    public class waitForShooterSpeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            boolean pollenReady =
+                    Math.abs(pollenTurret.getVelocity() - velocityPowerNear)
+                            <= velocityPowerNear * 0.05;
 
+            telemetry.addData("Pollen speed", "%.0f ticks/s",
+                    pollenTurret.getVelocity());
+
+
+            telemetry.addData("Pollen ready", pollenReady);
+
+            telemetry.update();
+
+            return !pollenReady;
+        }
+    }
+    public class reverseFeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(-0.55);
+            return false;
+        }
     }
 
+
+
+    @Override
+    public void runOpMode() {
+        intake = hardwareMap.dcMotor.get("intake");
+        feeder = hardwareMap.get(DcMotorEx.class, "feeder");
+        pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
+        nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
+
+        pollenServo = hardwareMap.get(Servo.class, "ps");
+        nectarServo = hardwareMap.get(Servo.class, "ns");
+        flowerServo = hardwareMap.get(Servo.class, "fs");
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
+        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
+
+        // ---------------- Turret setup ----------------
+        pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        pollenTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        pollenTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        pollenTurret.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        Pose2d beginPose = new Pose2d(new Vector2d(-63, 16), Math.toRadians(180));
+        MecanumDrive drive = new MecanumDrive(hardwareMap, beginPose);
+
+        waitForStart();
+
+        Action Scrimmage2Auto = drive.actionBuilder(beginPose)
+                .lineToX(-59)
+                .stopAndAdd(new SequentialAction(
+                        new frontShot(),
+                        // new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed(),
+
+                        // new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+                        new waitForShooterSpeed(),
+                        new  feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed()
+
+                        /*//new SleepAction(1.5),
+                        // Third feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.3),
+                        new stopFeed()*/
+                        // new SleepAction(1.5)
+//                        // Fourth feed
+//                        new feedIn(),
+//                        new SleepAction(0.4),
+//                        new stopFeed(),
+//                        // Stop shooter
+//                        new stopShot()
+                ))
+                .stopAndAdd(new stopShot())
+                .waitSeconds(0.5)
+                .stopAndAdd(new SequentialAction(
+                        new stopShot(),
+                        new reverseFeed(),
+                        new SleepAction(0.35),
+                        new stopFeed(),
+                        new frontShot(),
+                        // new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed(),
+
+                        // new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed()
+
+                        /*//new SleepAction(1.5),
+                        // Third feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.3),
+                        new stopFeed()*/
+                        // new SleepAction(1.5)
+//                        // Fourth feed
+//                        new feedIn(),
+//                        new SleepAction(0.4),
+//                        new stopFeed(),
+//                        // Stop shooter
+//                        new stopShot()
+                ))
+
+                .stopAndAdd(new stopShot())
+
+                .strafeTo(new Vector2d(-21, 52))
+                .strafeTo(new Vector2d(30, 54))
+                .turnTo(Math.toRadians(-90))
+                .build();
+
+        Actions.runBlocking(Scrimmage2Auto);
+    }
 }
