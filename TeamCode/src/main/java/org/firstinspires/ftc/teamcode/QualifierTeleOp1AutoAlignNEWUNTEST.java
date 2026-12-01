@@ -38,20 +38,20 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private static final double NECTAR_TARGET_VELOCITY = 1550;
 
     // ---------------- Turret servo constants ----------------
-    private static final double POLLEN_FORWARD = 0.3;
+    private static final double POLLEN_FORWARD = 1.0;
     private static final double NECTAR_FORWARD = 0.7;
 
     // Manual turret control. Flip a sign to -1.0 if that turret moves the wrong way.
-    private static final double MANUAL_TURRET_SPEED = 0.004;
+    private static final double MANUAL_TURRET_SPEED = 0.008;
     private static final double JOYSTICK_DEADZONE = 0.10;
     private static final double POLLEN_STICK_SIGN = 1.0;
     private static final double NECTAR_STICK_SIGN = 1.0;
 
     // ---------------- Flower positional servo presets ----------------
     private static final double FLOWER1_UP = 0.80;
-    private static final double FLOWER1_DOWN = 0.20;
+    private static final double FLOWER1_DOWN = 0.35;
     private static final double FLOWER2_UP = 0.80;
-    private static final double FLOWER2_DOWN = 0.20;
+    private static final double FLOWER2_DOWN = 0.35;
 
     // ---------------- Hardware ----------------
     private DcMotor frontLeftMotor;
