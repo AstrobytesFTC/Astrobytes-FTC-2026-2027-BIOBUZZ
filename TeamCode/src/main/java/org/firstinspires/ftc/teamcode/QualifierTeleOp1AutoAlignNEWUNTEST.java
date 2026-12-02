@@ -79,6 +79,12 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
 
+    // Auto-feed timer (1.5 seconds)
+    private final ElapsedTime autoFeedTimer = new ElapsedTime();
+    private static final double AUTO_FEED_DURATION = 1.5;
+    private boolean autoFeedActive = false;
+    private boolean lastTargetReached = false;
+
     // Intake speed boost state (Base: 80%, Boost: 85%)
     private boolean intakeHighSpeed = false;
     private boolean lastOptions = false;
@@ -302,22 +308,34 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
             boolean nectarOnTarget = gamepad2.b
                     && Math.abs(nectarVel - NECTAR_TARGET_VELOCITY) <= NECTAR_TARGET_VELOCITY * 0.05;
 
-            boolean autoFeed = false;
+            boolean targetReached = false;
 
             if (gamepad2.a && gamepad2.b) {
-                autoFeed = pollenOnTarget && nectarOnTarget;
+                targetReached = pollenOnTarget && nectarOnTarget;
             } else if (gamepad2.a) {
-                autoFeed = pollenOnTarget;
+                targetReached = pollenOnTarget;
             } else if (gamepad2.b) {
-                autoFeed = nectarOnTarget;
+                targetReached = nectarOnTarget;
+            }
+
+            // Start 1.5-second auto-feed timer when target velocity is first reached
+            if (targetReached && !lastTargetReached) {
+                autoFeedTimer.reset();
+                autoFeedActive = true;
+            }
+            lastTargetReached = targetReached;
+
+            // Stop auto-feed after 1.5 seconds
+            if (autoFeedActive && autoFeedTimer.seconds() >= AUTO_FEED_DURATION) {
+                autoFeedActive = false;
             }
 
             if (gamepad2.left_bumper) {
                 feeder.setPower(1.0);
             } else if (gamepad2.right_bumper) {
                 feeder.setPower(-0.65);
-            } else if (autoFeed) {
-                feeder.setPower(1.0);
+            } else if (autoFeedActive || targetReached) {
+                feeder.setPower(1.0); // Runs for 1.5 seconds once target speed is reached
             } else if (Math.abs(intakePower) > 0.05) {
                 feeder.setPower(intakePower > 0 ? -0.85 : 0.85);
             } else {
