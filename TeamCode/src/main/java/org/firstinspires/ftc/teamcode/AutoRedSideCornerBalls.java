@@ -31,8 +31,8 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
     private Servo pollenServo;
     private Servo nectarServo;
-    private CRServo flowerServo;
-    private CRServo flowerServo2;
+    private Servo flowerServo;
+    private Servo flowerServo2;
 
     public static double velocityPowerFar = 1300;
     public static double velocityPowerNear = 1400;
@@ -72,7 +72,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
     public class startIntake implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            intake.setPower(1);
+            intake.setPower(-1);
             return false;
         }
     }
@@ -88,8 +88,8 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
     public class flowerDown implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPower(-0.4);
-            flowerServo2.setPower(-0.4);
+            flowerServo.setPosition(0.35);
+            flowerServo2.setPosition(0.35);
             return false;
         }
     }
@@ -97,29 +97,29 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
     public class flowerUp implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPower(1.0);
-            flowerServo2.setPower(1.0);
+            flowerServo.setPosition(0.80);
+            flowerServo2.setPosition(0.80);
             return false;
         }
     }
 
-    public class stopFlower implements Action {
+    /*ublic class stopFlower implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPower(0);
-            flowerServo2.setPower(0);
+            flowerServo.setPosition(0);
+            flowerServo2.setPosition(0);
             return false;
         }
-    }
+    }*/
 
-    public class holdFlower implements Action {
+    /*public class holdFlower implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPower(0.15);
-            flowerServo2.setPower(0.15);
+            flowerServo.setPosition(0.80);
+            flowerServo2.setPosition(0.80);
             return false;
         }
-    }
+    }*/
     public class waitForShooterSpeed implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
@@ -138,7 +138,23 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
             return !pollenReady;
         }
     }
+    public class reverseFeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(-0.55);
+            return false;
+        }
+    }
 
+    // add this new one it reduces the speed for the reverse
+    public class reverseShooterAndFeeder implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(0);
+            pollenTurret.setVelocity(-300);
+            return false;
+        }
+    }
 
 
 
@@ -154,8 +170,8 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
         pollenServo = hardwareMap.get(Servo.class, "ps");
         nectarServo = hardwareMap.get(Servo.class, "ns");
-        flowerServo = hardwareMap.get(CRServo.class, "fs");
-        flowerServo2 = hardwareMap.get(CRServo.class, "fs2");
+        flowerServo = hardwareMap.get(Servo.class, "fs");
+        flowerServo2 = hardwareMap.get(Servo.class, "fs2");
 
 
 
@@ -178,7 +194,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
                         // First feed
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(1),
+                        new SleepAction(0.4),
                         new stopFeed(),
 
                         //new SleepAction(1.5), // Pause for flywheel RPM recovery
@@ -186,13 +202,13 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed(),
+                        new SleepAction(0.4),
+                        new stopFeed()
 
                         //new SleepAction(1.5),
 
                         // Third feed
-                        new waitForShooterSpeed(),
+                       /* new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(1),
                         new stopFeed()
@@ -202,46 +218,98 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 //                        new SleepAction(0.4),
 //                        new stopFeed(),
 //                        // Stop shooter
-//                        new stopShot()
+//                        new stopShot()*/
+                ))
+                .stopAndAdd(new stopShot())
+                .waitSeconds(0.5)
+                //second shot
+                .stopAndAdd(new SequentialAction(
+                        new stopShot(),
+                        new reverseFeed(),
+                        new SleepAction(0.35),
+                        new stopFeed(),
+                        new frontShot(),
+                        //new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed(),
+
+                        //new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed()
+
+                        //new SleepAction(1.5),
+
+                        // Third feed
+                      /*  new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(1),
+                        new stopFeed()
+                        //new SleepAction(1.5)
+//                        // Fourth feed
+//                        new feedIn(),
+//                        new SleepAction(0.4),
+//                        new stopFeed(),
+//                        // Stop shooter
+//                        new stopShot()*/
                 ))
                 .stopAndAdd(new stopShot())
 
+
+
                 //turn and go to the intake position & put the flower servo down
                 .turnTo(Math.toRadians(-90))
-                .strafeTo(new Vector2d(64, -33))
+                .strafeTo(new Vector2d(65, -33))
                 .stopAndAdd(new flowerDown())
                 .waitSeconds(0.25)
-                .stopAndAdd(new stopFlower())
-
+                //.stopAndAdd(new stopFlower())
                 .stopAndAdd(new startIntake())
                 .stopAndAdd(new feedIn())
+                .strafeTo(new Vector2d(65, -53)) // Forward 5 inches
+                .strafeTo(new Vector2d(65, -33))
 
+                // second intake starts
+                .stopAndAdd(new flowerUp())
+                .waitSeconds(0.5)
+               // .stopAndAdd(new stopFlower())
                 .strafeTo(new Vector2d(64, -53)) // Forward 5 inches
-                .waitSeconds(1)
-                .strafeTo(new Vector2d(64, -33)) // Back to starting position
+                .strafeTo(new Vector2d(64, -33))
+
 
                 //all subsystems stop moving
                 .stopAndAdd(new stopFeed())
                 .stopAndAdd(new stopIntake())
-                .stopAndAdd(new flowerUp())
-                .waitSeconds(0.5)
-                .stopAndAdd(new holdFlower())
+
+
+
                 
                 // goes to the parking zone and turns
-                .strafeTo(new Vector2d(-31, -58))
+                .strafeTo(new Vector2d(-31, -56))
                 .turnTo(Math.toRadians(90))
+
+                .stopAndAdd(new stopIntake())
+                .stopAndAdd(new reverseShooterAndFeeder())
+                .waitSeconds(0.05)
+                .stopAndAdd(new stopFeed())
+                .stopAndAdd(new stopShot())
+                
                 .build();
+
 
         Actions.runBlocking(Scrimmage2Auto);
 
 // Keep the flower raised after parking until autonomous is stopped
         while (opModeIsActive()) {
-            flowerServo.setPower(0.15);
-            flowerServo2.setPower(0.15);
+            flowerServo.setPosition(0.80);
+            flowerServo2.setPosition(0.80);
             sleep(20);
         }
 
-        flowerServo.setPower(0);
-        flowerServo2.setPower(0);
     }
 }
