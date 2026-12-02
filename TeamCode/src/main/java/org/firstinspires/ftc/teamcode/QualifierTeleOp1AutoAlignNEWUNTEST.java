@@ -39,7 +39,7 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
 
     // ---------------- Turret servo constants ----------------
     private static final double POLLEN_FORWARD = 1.0;
-    private static final double NECTAR_FORWARD = 1.0;
+    private static final double NECTAR_FORWARD = 0.7;
 
     // Manual turret control. Flip a sign to -1.0 if that turret moves the wrong way.
     private static final double MANUAL_TURRET_SPEED = 0.008;
@@ -87,13 +87,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     //   Gamepad 2 D-pad LEFT  = AUTO (Limelight)
     //   Gamepad 2 D-pad RIGHT = MANUAL (joysticks)
     private boolean alignOn = false;
-
-
-    private final ElapsedTime autoFeedTimer = new ElapsedTime();
-
-    private static final double AUTO_FEED_DURATION = 1;
-    private boolean autoFeedActive = false;
-
 
     private double manualTurretControl(double joystick, double currentPosition) {
         if (Math.abs(joystick) < JOYSTICK_DEADZONE) {
@@ -158,14 +151,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
         pollenAligner.init(hardwareMap, "ps", POLLEN_FORWARD);
         nectarAligner.init(hardwareMap, "ns", NECTAR_FORWARD);
 
-        Servo testNectar = hardwareMap.get(Servo.class, "ns");
-
-        testNectar.setPosition(0.5);
-
-        sleep(2000);
-
-        testNectar.setPosition(0.9);
-
         pollenAligner.setkP(0.0015);
         pollenAligner.setkD(0.00003);
 
@@ -205,13 +190,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
             telemetry.addLine("Gamepad 2 D-pad LEFT: Turrets AUTO");
             telemetry.addLine("Gamepad 2 D-pad RIGHT: Turrets MANUAL");
             telemetry.addLine("Left stick X: Pollen   |   Right stick X: Nectar");
-
-            telemetry.addData("Manual Mode", !alignOn);
-            telemetry.addData("Nectar Joystick", gamepad2.right_stick_x);
-            telemetry.addData("Nectar Servo Position", nectarAligner.getPosition());
-            telemetry.addData("Pollen Joystick", gamepad2.left_stick_x);
-            telemetry.addData("Pollen Servo Position", pollenAligner.getPosition());
-
             telemetry.update();
 
             sleep(20);
@@ -334,33 +312,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
                 autoFeed = nectarOnTarget;
             }
 
-            // ---------------- Timed Auto Feeder ----------------
-
-// Start the timer when a turret reaches target velocity
-            if (autoFeed && !autoFeedActive) {
-                autoFeedActive = true;
-                autoFeedTimer.reset();
-            }
-
-// Stop autofeed after the selected duration
-            if (autoFeedActive &&
-                    autoFeedTimer.seconds() >= AUTO_FEED_DURATION) {
-                autoFeedActive = false;
-            }
-
-// Feeder priority
-            if (gamepad2.left_bumper) {
-                feeder.setPower(1.0);
-            } else if (gamepad2.right_bumper) {
-                feeder.setPower(-0.65);
-            } else if (autoFeedActive) {
-                feeder.setPower(0.75);
-            } else if (Math.abs(intakePower) > 0.05) {
-                feeder.setPower(intakePower > 0 ? -0.85 : 0.85);
-            } else {
-                feeder.setPower(0.0);
-            }
-            /*
             if (gamepad2.left_bumper) {
                 feeder.setPower(1.0);
             } else if (gamepad2.right_bumper) {
@@ -372,8 +323,6 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
             } else {
                 feeder.setPower(0.0);
             }
-
-             */
 
             // ---------------- Turret mode switch ----------------
             if (gamepad2.dpad_left) {

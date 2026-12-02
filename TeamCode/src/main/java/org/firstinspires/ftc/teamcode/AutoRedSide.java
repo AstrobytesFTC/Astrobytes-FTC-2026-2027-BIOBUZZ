@@ -19,7 +19,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = "Scrimmage Auto Red", group = "Autonomous")
+@Autonomous(name = "Auto Red Side ", group = "Autonomous")
 public class AutoRedSide extends LinearOpMode {
 
     private DcMotor intake;

@@ -8,12 +8,10 @@ import com.acmerobotics.dashboard.config.Config;
 
 // Non-RR imports
 import com.acmerobotics.roadrunner.Action;
-import com.acmerobotics.roadrunner.InstantFunction;
 import com.acmerobotics.roadrunner.SequentialAction;
 import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.acmerobotics.roadrunner.Pose2d;
@@ -23,8 +21,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 
 @Config
-@Autonomous(name = "Scrimmage Auto Red Easy", group = "Autonomous")
-public class ScrimmageAutoRedEasy extends LinearOpMode {
+@Autonomous(name = " Auto Blue Easy", group = "Autonomous")
+public class AutoBlueEasy extends LinearOpMode {
 
 
     private DcMotor frontLeftMotor;
@@ -38,7 +36,7 @@ public class ScrimmageAutoRedEasy extends LinearOpMode {
 
     private Servo pollenServo;
     private Servo nectarServo;
-    private CRServo flowerServo;
+    private Servo flowerServo;
     private DcMotorEx nectarTurret;
 
 
@@ -61,10 +59,10 @@ public class ScrimmageAutoRedEasy extends LinearOpMode {
         pollenServo = hardwareMap.get(Servo.class, "ps");
         nectarServo = hardwareMap.get(Servo.class, "ns");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
-        flowerServo = hardwareMap.get(CRServo.class, "fs");
+        flowerServo = hardwareMap.get(Servo.class, "fs");
 
-//        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-//        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         // frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         // backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -74,6 +72,8 @@ public class ScrimmageAutoRedEasy extends LinearOpMode {
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
 
+        // intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
         // ---------------- Turret setup ----------------
         pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         pollenTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -81,15 +81,22 @@ public class ScrimmageAutoRedEasy extends LinearOpMode {
         pollenTurret.setDirection(DcMotorSimple.Direction.REVERSE);
 //        pollenTurret.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        Pose2d beginPose = new Pose2d(new Vector2d(-63,-60), Math.toRadians(0));
+        // pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+
+        Pose2d beginPose = new Pose2d(new Vector2d(67,40), Math.toRadians(0));
 
         MecanumDrive drive = new MecanumDrive(hardwareMap, beginPose);
         waitForStart();
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
-                .strafeTo(new Vector2d(-50,-60))
+
+                .strafeTo(new Vector2d(36, 56))
+                .turnTo(Math.toRadians(-90))
 
                 .build();
+
+
+
 
 
         Actions.runBlocking(new SequentialAction(Scrimmage2Auto));

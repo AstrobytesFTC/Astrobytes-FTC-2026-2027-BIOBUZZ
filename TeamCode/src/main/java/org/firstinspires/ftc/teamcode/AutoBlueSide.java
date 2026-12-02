@@ -19,7 +19,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = "Scrimmage Auto Blue Sideee", group = "Autonomous")
+@Autonomous(name = " Auto Blue Side", group = "Autonomous")
 public class AutoBlueSide extends LinearOpMode {
 
     private DcMotor intake;
@@ -189,7 +189,7 @@ public class AutoBlueSide extends LinearOpMode {
                 .stopAndAdd(new stopShot())
 
                 .strafeTo(new Vector2d(-21, 52))
-                .strafeTo(new Vector2d(30, 54))
+                .strafeTo(new Vector2d(30, 56))
                 .turnTo(Math.toRadians(-90))
                 .build();
 
