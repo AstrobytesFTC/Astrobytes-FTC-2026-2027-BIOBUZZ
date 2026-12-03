@@ -90,7 +90,7 @@ public class AutoBlueEasy extends LinearOpMode {
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
 
-                .strafeTo(new Vector2d(36, 56))
+                .strafeTo(new Vector2d(39, 56))
                 .turnTo(Math.toRadians(-90))
 
                 .build();

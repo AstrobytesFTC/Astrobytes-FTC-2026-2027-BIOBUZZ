@@ -35,7 +35,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
     private Servo flowerServo2;
 
     public static double velocityPowerFar = 1300;
-    public static double velocityPowerNear = 1400;
+    public static double velocityPowerNear = 1380;
 
     public class frontShot implements Action {
         @Override
@@ -243,13 +243,16 @@ public class AutoBlueSideFlower extends LinearOpMode {
 
                 //goes to the flower and intakes
                 .strafeTo(new Vector2d(-23,56))
-                .waitSeconds(0.5)
+                .waitSeconds(0.25)
                 .strafeTo(new Vector2d(-23,45))
                 .strafeTo(new Vector2d(-23,56))
-                .waitSeconds(0.5)
+                .waitSeconds(0.25)
                 .strafeTo(new Vector2d(-23,45))
                 .strafeTo(new Vector2d(-23,56))
-                .waitSeconds(0.5)
+                .waitSeconds(0.25)
+                .strafeTo(new Vector2d(-23,45))
+                .strafeTo(new Vector2d(-23,56))
+                .waitSeconds(0.25)
                 .strafeTo(new Vector2d(-23,45))
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
