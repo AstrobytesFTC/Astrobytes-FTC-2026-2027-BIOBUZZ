@@ -79,7 +79,7 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
 
-    // Auto-feed timer (1.5 seconds)
+    // Auto-feed timer (0.25 seconds)
     private final ElapsedTime autoFeedTimer = new ElapsedTime();
     private static final double AUTO_FEED_DURATION = 1.5;
     private boolean autoFeedActive = false;
