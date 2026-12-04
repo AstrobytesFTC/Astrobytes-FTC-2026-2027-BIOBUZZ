@@ -20,7 +20,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 @TeleOp(name = "Qualifier TeleOp 1 (Auto + Manual)", group = "Qualifier")
-public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
+public class Qualifier1TeleOpFinal extends LinearOpMode {
 
     // Starting alliance. Can be switched with buttons during INIT or the match:
     //   Gamepad 2 X = BLUE tags (38-45)
@@ -35,7 +35,7 @@ public class QualifierTeleOp1AutoAlignNEWUNTEST extends LinearOpMode {
 
     // ---------------- Turret motor constants ----------------
     private static final double POLLEN_TARGET_VELOCITY = 1350;
-    private static final double NECTAR_TARGET_VELOCITY = 1550;
+    private static final double NECTAR_TARGET_VELOCITY = 1500;
 
     // ---------------- Turret servo constants ----------------
     private static final double POLLEN_FORWARD = 1.0;
