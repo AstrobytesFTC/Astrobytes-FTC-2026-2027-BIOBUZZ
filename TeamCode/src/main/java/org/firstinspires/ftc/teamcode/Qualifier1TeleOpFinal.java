@@ -506,8 +506,7 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
                     startPos, minPosition, maxPosition
             );
 
-            // Explicitly command the physical servo to its preset.
-            turretServo.setPosition(currentPosition);
+            // Do not command physical servo during INIT. Position is commanded after START.
         }
 
         // Jump the servo straight to a position (kept inside the limits)
