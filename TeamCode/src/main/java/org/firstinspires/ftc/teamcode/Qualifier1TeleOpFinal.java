@@ -79,10 +79,12 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
 
-    // Auto-feed timer (0.25 seconds)
+    // Auto-feed timer & 2-second target velocity stability timer
     private final ElapsedTime autoFeedTimer = new ElapsedTime();
+    private final ElapsedTime velocityStableTimer = new ElapsedTime();
     private static final double AUTO_FEED_DURATION = 1.5;
     private boolean autoFeedActive = false;
+    private boolean velocityStable = false;
     private boolean lastTargetReached = false;
 
     // Intake speed boost state (Base: 80%, Boost: 85%)

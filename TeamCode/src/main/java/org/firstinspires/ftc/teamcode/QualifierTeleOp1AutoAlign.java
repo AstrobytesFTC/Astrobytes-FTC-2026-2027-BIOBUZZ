@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -34,13 +35,13 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private static final boolean INVERT_ALL_DRIVE = false;
 
     // ---------------- Turret constants ----------------
-    private static final double POLLEN_TARGET_VELOCITY = 1350;
+    private static final double POLLEN_TARGET_VELOCITY = 1300;
     private static final double NECTAR_TARGET_VELOCITY = 1550;
     private static final double POLLEN_MAX_VELOCITY = 2800;
     private static final double NECTAR_MAX_VELOCITY = 2800;
 
     // ---------------- Auto-align constants ----------------
-    private static final double POLLEN_FORWARD = 0.3;
+    private static final double POLLEN_FORWARD = 1.0;
     private static final double NECTAR_FORWARD = 0.7;
 
     // ---------------- Hardware ----------------
@@ -70,10 +71,10 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
     private double polTargetVel = POLLEN_TARGET_VELOCITY;
     private double necTargetVel = NECTAR_TARGET_VELOCITY;
 
-    // Non-blocking flower timer
+    // Non-blocking flower timer (Default UP at start)
     private final ElapsedTime flowerTimer = new ElapsedTime();
     private boolean flowerRunning = false;
-    private boolean isFlowerUp = false;
+    private boolean isFlowerUp = true;
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
 
@@ -177,9 +178,20 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
         )));
         imu.resetYaw();
 
+        // Apply holding power during INIT so mechanism stays UP before match start
+        if (isFlowerUp) {
+            flowerServo.setPower(0.25);
+            flowerServo2.setPower(0.25);
+        }
+
         // Init loop: lets you pick the alliance before pressing START.
         while (!isStarted() && !isStopRequested()) {
             checkAllianceButtons();
+
+            if (isFlowerUp) {
+                flowerServo.setPower(0.25);
+                flowerServo2.setPower(0.25);
+            }
 
             telemetry.addLine("Ready.");
             telemetry.addData("ALLIANCE", allianceName());
@@ -275,21 +287,39 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
                 nectarTurret.setVelocity(0);
             }
 
-            // ---------------- Dual Flower Servos (Direct Hold / Instant Stop) ----------------
-            if (gamepad2.dpad_up) {
+            // ---------------- Simultaneous dual flower servos (Tap Trigger) ----------------
+            boolean dpadUp = gamepad2.dpad_up;
+            boolean dpadDown = gamepad2.dpad_down;
+
+            if (dpadUp && !lastDpadUp) {
                 flowerServo.setPower(1.0);
                 flowerServo2.setPower(1.0);
+                flowerTimer.reset();
+                flowerRunning = true;
                 isFlowerUp = true;
-            } else if (gamepad2.dpad_down) {
-                flowerServo.setPower(-1.0);  // Full -1.0 power so it drives down completely
-                flowerServo2.setPower(-1.0);
+            } else if (dpadDown && !lastDpadDown) {
+                flowerServo.setPower(-0.7);  // Moderate down power (moves down a little less)
+                flowerServo2.setPower(-0.7); // Moderate down power (moves down a little less)
+                flowerTimer.reset();
+                flowerRunning = true;
                 isFlowerUp = false;
-            } else {
+            }
+
+            lastDpadUp = dpadUp;
+            lastDpadDown = dpadDown;
+
+            int flowerDuration = isFlowerUp ? 400 : 220; // 400ms UP, 220ms DOWN
+
+            if (flowerRunning && flowerTimer.milliseconds() >= flowerDuration) {
+                flowerRunning = false;
+            }
+
+            if (!flowerRunning) {
                 if (isFlowerUp) {
-                    flowerServo.setPower(0.15);  // Gentle holding power ONLY when resting UP
-                    flowerServo2.setPower(0.15);
+                    flowerServo.setPower(0.25);  // Increased holding power (0.25) to stay UP against gravity
+                    flowerServo2.setPower(0.25);
                 } else {
-                    flowerServo.setPower(0.0);   // Complete 0.0 stop when DOWN (never goes back up)
+                    flowerServo.setPower(0.0);   // Complete stop when DOWN
                     flowerServo2.setPower(0.0);
                 }
             }
@@ -381,8 +411,8 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
 
         feeder.setPower(0);
         intake.setPower(0);
-        flowerServo.setPower(0);
-        flowerServo2.setPower(0);
+//        flowerServo.setPower(0);
+//        flowerServo2.setPower(0);
 
         pollenAligner.stop();
         nectarAligner.stop();
@@ -471,12 +501,17 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             return lastError;
         }
 
-        public void init(com.qualcomm.robotcore.hardware.HardwareMap hwMap,
+        public void init(HardwareMap hwMap,
                          String servoName, double startPos) {
+
             turretServo = hwMap.get(Servo.class, servoName);
-            // Only remember the start position here. The servo is NOT commanded
-            // during INIT; call moveTo() after START to actually move it.
-            currentPosition = Range.clip(startPos, minPosition, maxPosition);
+
+            currentPosition = Range.clip(
+                    startPos, minPosition, maxPosition
+            );
+
+            // Explicitly command the physical servo to its preset.
+            turretServo.setPosition(currentPosition);
         }
 
         // Jump the servo straight to a position (kept inside the limits)
