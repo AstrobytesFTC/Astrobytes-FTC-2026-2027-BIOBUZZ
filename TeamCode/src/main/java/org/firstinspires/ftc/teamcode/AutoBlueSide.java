@@ -189,7 +189,7 @@ public class AutoBlueSide extends LinearOpMode {
                 .stopAndAdd(new stopShot())
 
                 .strafeTo(new Vector2d(-21, 52))
-                .strafeTo(new Vector2d(30, 56))
+                .strafeTo(new Vector2d(18, 56))
                 .turnTo(Math.toRadians(-90))
                 .build();
 

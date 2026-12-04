@@ -235,7 +235,7 @@ public class AutoRedParkingFlower extends LinearOpMode {
                 .stopAndAdd(new stopShot())
 
                 // goes to flower
-                .strafeTo(new Vector2d(-40,-27))
+                .strafeTo(new Vector2d(-44,-27))
                 .turnTo(Math.toRadians(180))
                 .stopAndAdd(new flowerDown())
                 .waitSeconds(0.25)
@@ -246,13 +246,13 @@ public class AutoRedParkingFlower extends LinearOpMode {
 
                 .strafeTo(new Vector2d(-61,-27))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(-40,-27))
+                .strafeTo(new Vector2d(-44,-27))
                 .strafeTo(new Vector2d(-61,-27))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(-40,-27))
+                .strafeTo(new Vector2d(-44,-27))
                 .strafeTo(new Vector2d(-61,-27))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(-40,-27))
+                .strafeTo(new Vector2d(-44,-27))
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
                 .stopAndAdd(new stopFeed())

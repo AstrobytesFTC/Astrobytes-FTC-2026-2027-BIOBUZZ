@@ -165,7 +165,7 @@ public class AutoRedSide extends LinearOpMode {
 
                 .stopAndAdd(new stopShot())
                 .strafeTo(new Vector2d(21, -54))
-                .strafeTo(new Vector2d(-31, -58))
+                .strafeTo(new Vector2d(-15, -58))
                 .turnTo(Math.toRadians(90))
                 .build();
 

@@ -88,8 +88,13 @@ public class AutoRedSideFlower extends LinearOpMode {
     public class flowerDown implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPosition(0.42);
-            flowerServo2.setPosition(0.42);
+            // Use the same down positions as the working TeleOp.
+            flowerServo.setPosition(0.35);
+            flowerServo2.setPosition(0.35);
+
+            telemetry.addLine("Pollinator DOWN command reached");
+            telemetry.update();
+
             return false;
         }
     }
@@ -234,26 +239,26 @@ public class AutoRedSideFlower extends LinearOpMode {
 
                 // goes to flower
                 .turnTo(Math.toRadians(-90))
-                .strafeTo(new Vector2d(26,-45))
+                .strafeTo(new Vector2d(27,-45))
                 .stopAndAdd(new flowerDown())
-                .waitSeconds(0.25)
+                .waitSeconds(0.50)
                 .stopAndAdd(new startIntake())
                 .stopAndAdd(new feedIn())
                 .stopAndAdd(new reverseShooter())
 
                 //goes to the flower and intakes
-                .strafeTo(new Vector2d(23,-56))
+                .strafeTo(new Vector2d(27,-55.5))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(23,-45))
-                .strafeTo(new Vector2d(23,-56))
+                .strafeTo(new Vector2d(27,-45))
+                .strafeTo(new Vector2d(27,-55.5))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(23,-45))
+                .strafeTo(new Vector2d(27,-45))
 
 
 
-                .strafeTo(new Vector2d(23,-56))
+                .strafeTo(new Vector2d(27,-55.5))
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(23,-45))
+                .strafeTo(new Vector2d(27,-45))
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
                 .stopAndAdd(new stopIntake())
@@ -346,7 +351,7 @@ public class AutoRedSideFlower extends LinearOpMode {
 
                 //goes to parking zone
                 .strafeTo(new Vector2d(21, -54))
-                .strafeTo(new Vector2d(-28, -59))
+                .strafeTo(new Vector2d(-15, -58))
                 .turnTo(Math.toRadians(90))
 
 

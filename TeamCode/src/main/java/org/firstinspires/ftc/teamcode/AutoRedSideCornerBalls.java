@@ -88,8 +88,13 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
     public class flowerDown implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
+            // Use the same down positions as the working TeleOp.
             flowerServo.setPosition(0.35);
             flowerServo2.setPosition(0.35);
+
+            telemetry.addLine("Pollinator DOWN command reached");
+            telemetry.update();
+
             return false;
         }
     }
@@ -265,14 +270,14 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                 //turn and go to the intake position & put the flower servo down
                 .turnTo(Math.toRadians(-90))
-                .strafeTo(new Vector2d(65, -33))
+                .strafeTo(new Vector2d(65.3, -33))
                 .stopAndAdd(new flowerDown())
-                .waitSeconds(0.25)
+                .waitSeconds(0.5)
                 //.stopAndAdd(new stopFlower())
                 .stopAndAdd(new startIntake())
                 .stopAndAdd(new feedIn())
-                .strafeTo(new Vector2d(65, -53)) // Forward 5 inches
-                .strafeTo(new Vector2d(65, -33))
+                .strafeTo(new Vector2d(65.3, -53)) // Forward 5 inches
+                .strafeTo(new Vector2d(65.3, -33))
 
                 // second intake starts
                 .stopAndAdd(new flowerUp())
@@ -290,7 +295,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                 
                 // goes to the parking zone and turns
-                .strafeTo(new Vector2d(-28, -56))
+                .strafeTo(new Vector2d(-15, -58))
                 .turnTo(Math.toRadians(90))
 
                 .stopAndAdd(new stopIntake())

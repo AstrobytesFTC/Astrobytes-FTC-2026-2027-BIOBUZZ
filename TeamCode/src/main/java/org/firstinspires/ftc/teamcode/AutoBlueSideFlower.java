@@ -234,7 +234,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
 
                 // goes to flower
                 .turnTo(Math.toRadians(90))
-                .strafeTo(new Vector2d(-26,45))
+                .strafeTo(new Vector2d(-27,45))
                 .stopAndAdd(new flowerDown())
                 .waitSeconds(0.25)
                 .stopAndAdd(new startIntake())
@@ -242,18 +242,18 @@ public class AutoBlueSideFlower extends LinearOpMode {
                 .stopAndAdd(new reverseShooter())
 
                 //goes to the flower and intakes
-                .strafeTo(new Vector2d(-23,56))
+                .strafeTo(new Vector2d(-27,55.5))
                 .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-23,45))
-                .strafeTo(new Vector2d(-23,56))
+                .strafeTo(new Vector2d(-27,45))
+                .strafeTo(new Vector2d(-27,55.5))
                 .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-23,45))
-                .strafeTo(new Vector2d(-23,56))
+                .strafeTo(new Vector2d(-27,45))
+                .strafeTo(new Vector2d(-27,55.5))
                 .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-23,45))
-                .strafeTo(new Vector2d(-23,56))
+                .strafeTo(new Vector2d(-27,45))
+                .strafeTo(new Vector2d(-27,55.5))
                 .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-23,45))
+                .strafeTo(new Vector2d(-27,45))
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
 
@@ -301,7 +301,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
 
                 //goes to parking zone
                 .strafeTo(new Vector2d(-21, 52))
-                .strafeTo(new Vector2d(38, 56))
+                .strafeTo(new Vector2d(18, 56))
                 .turnTo(Math.toRadians(-90))
 
 
