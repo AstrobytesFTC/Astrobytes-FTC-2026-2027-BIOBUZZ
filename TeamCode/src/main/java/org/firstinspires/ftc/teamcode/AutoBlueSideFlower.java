@@ -298,51 +298,6 @@ public class AutoBlueSideFlower extends LinearOpMode {
 //                        new stopShot()*/
                 ))
                 .stopAndAdd(new stopShot())
-                .waitSeconds(0.5)
-                //second shot
-                .stopAndAdd(new SequentialAction(
-                        new stopShot(),
-                        new reverseFeed(),
-                        new SleepAction(0.35),
-                        new stopFeed(),
-                        new frontShot(),
-                        //new SleepAction(2.5),
-                        // First feed
-                        new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(0.5),
-                        new stopFeed(),
-
-                        //new SleepAction(1.5), // Pause for flywheel RPM recovery
-                        //Second feed
-
-                        new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(0.5),
-                        new stopFeed()
-
-                        //new SleepAction(1.5),
-
-                        // Third feed
-                      /*  new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed()
-                        //new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()*/
-                ))
-                .stopAndAdd(new stopShot())
-
-
-
-
-
-                .stopAndAdd(new stopFeed())
 
                 //goes to parking zone
                 .strafeTo(new Vector2d(-21, 52))

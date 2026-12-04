@@ -199,7 +199,7 @@ public class AutoRedParkingFlower extends LinearOpMode {
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
                 .strafeTo(new Vector2d(-56,-40))
                 .strafeTo(new Vector2d(-45,-15))
-                .strafeTo(new Vector2d(-55,-22))
+                .strafeTo(new Vector2d(-58,-11))
                 .stopAndAdd(new SequentialAction(
                         new frontShot(),
                         //new SleepAction(2.5),
@@ -262,7 +262,7 @@ public class AutoRedParkingFlower extends LinearOpMode {
 
 
                 //goes to parking zone
-                .strafeTo(new Vector2d(-45, -56))
+                .strafeTo(new Vector2d(-48, -58))
                 .turnTo(Math.toRadians(90))
 
 
