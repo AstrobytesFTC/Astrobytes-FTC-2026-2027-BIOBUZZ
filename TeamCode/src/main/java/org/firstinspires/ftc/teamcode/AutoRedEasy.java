@@ -85,7 +85,7 @@ public class AutoRedEasy extends LinearOpMode {
         waitForStart();
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
-                .strafeTo(new Vector2d(-47, -59))
+                .strafeTo(new Vector2d(-49, -59))
                 .turnTo(Math.toRadians(90))
                 .build();
 

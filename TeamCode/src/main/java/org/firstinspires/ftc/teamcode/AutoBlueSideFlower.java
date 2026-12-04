@@ -301,7 +301,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
 
                 //goes to parking zone
                 .strafeTo(new Vector2d(-21, 52))
-                .strafeTo(new Vector2d(40, 56))
+                .strafeTo(new Vector2d(38, 56))
                 .turnTo(Math.toRadians(-90))
 
 

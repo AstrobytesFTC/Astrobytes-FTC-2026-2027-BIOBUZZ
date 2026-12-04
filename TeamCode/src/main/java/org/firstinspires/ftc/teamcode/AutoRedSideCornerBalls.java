@@ -290,7 +290,7 @@ public class AutoRedSideCornerBalls extends LinearOpMode {
 
                 
                 // goes to the parking zone and turns
-                .strafeTo(new Vector2d(-31, -56))
+                .strafeTo(new Vector2d(-28, -56))
                 .turnTo(Math.toRadians(90))
 
                 .stopAndAdd(new stopIntake())
