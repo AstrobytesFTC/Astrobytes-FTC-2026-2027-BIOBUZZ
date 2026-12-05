@@ -178,20 +178,9 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
         )));
         imu.resetYaw();
 
-        // Apply holding power during INIT so mechanism stays UP before match start
-        if (isFlowerUp) {
-            flowerServo.setPower(0.25);
-            flowerServo2.setPower(0.25);
-        }
-
         // Init loop: lets you pick the alliance before pressing START.
         while (!isStarted() && !isStopRequested()) {
             checkAllianceButtons();
-
-            if (isFlowerUp) {
-                flowerServo.setPower(0.25);
-                flowerServo2.setPower(0.25);
-            }
 
             telemetry.addLine("Ready.");
             telemetry.addData("ALLIANCE", allianceName());
@@ -511,7 +500,7 @@ public class QualifierTeleOp1AutoAlign extends LinearOpMode {
             );
 
             // Explicitly command the physical servo to its preset.
-            turretServo.setPosition(currentPosition);
+
         }
 
         // Jump the servo straight to a position (kept inside the limits)
