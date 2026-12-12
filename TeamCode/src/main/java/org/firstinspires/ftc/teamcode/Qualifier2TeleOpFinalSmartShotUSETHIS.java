@@ -34,8 +34,8 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
     private static final boolean INVERT_ALL_DRIVE = false;
 
     // ---------------- Turret motor constants ----------------
-    private static final double POLLEN_TARGET_VELOCITY = 1800;
-    private static final double NECTAR_TARGET_VELOCITY = 1500;
+    private static final double POLLEN_TARGET_VELOCITY = 1775;
+    private static final double NECTAR_TARGET_VELOCITY = 1475;
 
     // ---------------- Turret servo constants ----------------
     private static final double POLLEN_FORWARD = 1.0;
@@ -291,8 +291,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
         limelight.pipelineSwitch(0);
 
         // ---------------- Flower servo init ----------------
-        flowerServo.setPosition(FLOWER1_UP);
-        flowerServo2.setPosition(FLOWER2_UP);
+        // Servos receive no position commands during INIT; positioned after START
         isFlowerUp = true;
 
         // ---------------- IMU setup ----------------
@@ -322,6 +321,10 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
 
         waitForStart();
         if (isStopRequested()) return;
+
+        // Position flower servos after match START (no movement during INIT)
+        flowerServo.setPosition(FLOWER1_UP);
+        flowerServo2.setPosition(FLOWER2_UP);
 
         double headingOffset =
                 imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
