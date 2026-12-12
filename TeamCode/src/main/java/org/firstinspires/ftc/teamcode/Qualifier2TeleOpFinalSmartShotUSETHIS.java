@@ -140,7 +140,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
                 }
                 break;
             case SHOOT:
-                feeder.setPower(0.8);
+                feeder.setPower(1.0);
                 if (pollenTimer.seconds() >= 0.4) setPollenShot(Shot.REVERSE);
                 break;
             case REVERSE:
@@ -192,7 +192,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
                 }
                 break;
             case SHOOT:
-                feeder.setPower(0.8);
+                feeder.setPower(1.0);
                 if (nectarTimer.seconds() >= 0.5) setNectarShot(Shot.REVERSE);
                 break;
             case REVERSE:
@@ -467,11 +467,11 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
             if (shooting) {
                 autoFeedActive = false; // the shoot sequence owns the feeder
             } else if (gamepad2.left_bumper) {
-                feeder.setPower(0.8);
+                feeder.setPower(1.0);
             } else if (gamepad2.right_bumper) {
                 feeder.setPower(-0.50); // Reduced reverse power (moves down/back a little less)
             } else if (autoFeedActive || targetReached) {
-                feeder.setPower(0.8); // Runs for 1.5 seconds once target speed is reached
+                feeder.setPower(1.0); // Runs for 1.5 seconds once target speed is reached
             } else if (Math.abs(intakePower) > 0.05) {
                 feeder.setPower(intakePower > 0 ? -0.65 : 0.65); // Reduced reverse intake power
             } else {
