@@ -72,7 +72,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
 
     // The aligners own the turret servos (ps / ns) and are used in both modes.
     private final TurretLimelightCluster pollenAligner = new TurretLimelightCluster();
-    private final TurretLimelightCluster nectarAligner = new TurretLimelightCluster();
+//    private final TurretLimelightCluster nectarAligner = new TurretLimelightCluster();
 
     // ---------------- State ----------------
     private boolean isFlowerUp = true;
@@ -274,7 +274,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
 
         // ---------------- Turret servo / Limelight setup ----------------
         pollenAligner.init(hardwareMap, "ps", POLLEN_FORWARD);
-        // nectarAligner.init(hardwareMap, "ns", NECTAR_FORWARD);
+//        nectarAligner.init(hardwareMap, "ns", 0.7);
 
         pollenAligner.setkP(0.0015);
         pollenAligner.setkD(0.00003);
@@ -326,9 +326,8 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
         double headingOffset =
                 imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
-        // Turret aligners maintain their initial physical positions at start
-        // pollenAligner.moveTo(POLLEN_FORWARD);
-        // nectarAligner.moveTo(NECTAR_FORWARD);
+        // Nectar aligner locks to 0.5 position and stays fixed
+//        nectarAligner.moveTo(0.5);
 
         limelight.start();
 
