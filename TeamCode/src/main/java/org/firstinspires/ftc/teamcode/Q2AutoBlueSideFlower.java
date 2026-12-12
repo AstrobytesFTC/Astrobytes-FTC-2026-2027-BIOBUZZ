@@ -12,17 +12,15 @@ import com.acmerobotics.roadrunner.Vector2d;
 import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Config
-@Autonomous(name = "Auto Blue Flower", group = "Autonomous")
-public class AutoBlueSideFlower extends LinearOpMode {
+@Autonomous(name = "Q2 Auto Blue Flower", group = "Autonomous")
+public class Q2AutoBlueSideFlower extends LinearOpMode {
 
     private DcMotor intake;
     private DcMotorEx feeder;
@@ -35,7 +33,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
     private Servo flowerServo2;
 
     public static double velocityPowerFar = 1300;
-    public static double velocityPowerNear = 1380;
+    public static double velocityPowerNear = 1725;
 
     public class frontShot implements Action {
         @Override
@@ -88,8 +86,8 @@ public class AutoBlueSideFlower extends LinearOpMode {
     public class flowerDown implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPosition(0.35);
-            flowerServo2.setPosition(0.35);
+            flowerServo.setPosition(0.4);
+            flowerServo2.setPosition(0.4);
             return false;
         }
     }
@@ -174,7 +172,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
-        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 15.2, 0.0, 0.0));
         nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
 
 
@@ -197,7 +195,7 @@ public class AutoBlueSideFlower extends LinearOpMode {
         waitForStart();
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
-                .lineToX(-59)
+                .lineToX(-58)
                 .stopAndAdd(new SequentialAction(
                         new frontShot(),
                         //new SleepAction(2.5),
@@ -210,6 +208,8 @@ public class AutoBlueSideFlower extends LinearOpMode {
                         //new SleepAction(1.5), // Pause for flywheel RPM recovery
                         //Second feed
 
+                        new reverseFeed(),
+                        new SleepAction(0.5),
                         new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(0.4),
@@ -243,24 +243,18 @@ public class AutoBlueSideFlower extends LinearOpMode {
 
                 //goes to the flower and intakes
                 .strafeTo(new Vector2d(-27,55.5))
-                .waitSeconds(0.25)
+                .waitSeconds(1.5)
                 .strafeTo(new Vector2d(-27,45))
-                .strafeTo(new Vector2d(-27,55.5))
-                .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-27,45))
-                .strafeTo(new Vector2d(-27,55.5))
-                .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-27,45))
-                .strafeTo(new Vector2d(-27,55.5))
-                .waitSeconds(0.25)
-                .strafeTo(new Vector2d(-27,45))
+                .stopAndAdd(new stopFeed())
+
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
+                .stopAndAdd(new stopIntake())
 
 
 
                 // goes to shoot again after intaking flower
-                .strafeTo(new Vector2d(-59,20))
+                .strafeTo(new Vector2d(-59,16))
                 .turnTo(Math.toRadians(180))
                 .stopAndAdd(new SequentialAction(
                         new reverseFeed(),
@@ -296,6 +290,25 @@ public class AutoBlueSideFlower extends LinearOpMode {
 //                        new stopFeed(),
 //                        // Stop shooter
 //                        new stopShot()*/
+                ))
+                .stopAndAdd(new stopShot())
+                .waitSeconds(0.5)
+                .stopAndAdd(new SequentialAction(
+                        new stopShot(),
+                        new reverseFeed(),
+                        new SleepAction(0.35),
+                        new stopFeed(),
+                        new frontShot(),
+
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed(),
+
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed()
                 ))
                 .stopAndAdd(new stopShot())
 

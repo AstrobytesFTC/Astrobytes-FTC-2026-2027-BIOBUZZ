@@ -19,7 +19,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = "Auto Red Parking Flower", group = "Autonomous")
+@Autonomous(name = "Q2 Auto Red Parking Flower", group = "Autonomous")
 public class Q2AutoRedParkingFlower extends LinearOpMode {
 
     private DcMotor intake;
@@ -144,6 +144,15 @@ public class Q2AutoRedParkingFlower extends LinearOpMode {
         }
     }
 
+    public class reversepollenfeed implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(-0.60);
+            return false;
+        }
+    }
+
+
     // add this new one it reduces the speed for the reverse
     public class reverseShooterAndFeeder implements Action {
         @Override
@@ -157,7 +166,7 @@ public class Q2AutoRedParkingFlower extends LinearOpMode {
     public class reverseShooter implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            pollenTurret.setVelocity(-200);
+            pollenTurret.setVelocity(-250);
             return false;
         }
     }
@@ -198,6 +207,7 @@ public class Q2AutoRedParkingFlower extends LinearOpMode {
                 .strafeTo(new Vector2d(-56,-40))
                 .strafeTo(new Vector2d(-45,-15))
                 .strafeTo(new Vector2d(-58,-11))
+                .waitSeconds(10)
                 .stopAndAdd(new SequentialAction(
                         new frontShot(),
                         //new SleepAction(2.5),
@@ -242,20 +252,64 @@ public class Q2AutoRedParkingFlower extends LinearOpMode {
                 .stopAndAdd(new reverseShooter())
 
 
+
                 .strafeTo(new Vector2d(-61,-27))
+                .waitSeconds(1)
+                .strafeTo(new Vector2d(-59,27))
+
+                // turns and shoots
+                .turnTo(Math.toRadians(195))
+                .stopAndAdd(new reversepollenfeed())
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(-44,-27))
-                .strafeTo(new Vector2d(-61,-27))
+                .stopAndAdd(new stopFeed())
+                .stopAndAdd(new stopShot())
                 .waitSeconds(0.5)
-                .strafeTo(new Vector2d(-44,-27))
-                .strafeTo(new Vector2d(-61,-27))
-                .waitSeconds(0.5)
+
+
+                .stopAndAdd(new SequentialAction(
+                        new frontShot(),
+                        //new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed(),
+                        new stopShot(),
+
+                        //new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+                        new reverseFeed(),
+                        new SleepAction(0.5),
+                        new stopFeed(),
+                        new frontShot(),
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed()
+
+                        //new SleepAction(1.5),
+
+                        // Third feed
+                       /* new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(1),
+                        new stopFeed()
+                        //new SleepAction(1.5)
+//                        // Fourth feed
+//                        new feedIn(),
+//                        new SleepAction(0.4),
+//                        new stopFeed(),
+//                        // Stop shooter
+//                        new stopShot()*/
+                ))
+                .stopAndAdd(new stopShot())
+
                 .strafeTo(new Vector2d(-44,-27))
                 .stopAndAdd(new flowerUp())
                 .waitSeconds(0.25)
                 .stopAndAdd(new stopFeed())
                 .stopAndAdd(new stopIntake())
-                .stopAndAdd(new stopShot())
+
 
 
 

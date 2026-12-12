@@ -21,8 +21,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 
 @Config
-@Autonomous(name = " Auto Red Easy", group = "Autonomous")
-public class AutoRedEasy extends LinearOpMode {
+@Autonomous(name = " Q2 Auto Red Easy", group = "Autonomous")
+public class Q2AutoRedEasy extends LinearOpMode {
 
 
     private DcMotor frontLeftMotor;

@@ -220,20 +220,7 @@ public class Q2AutoRedFlowerComplex extends LinearOpMode {
                         new SleepAction(0.4),
                         new stopFeed()
 
-                        //new SleepAction(1.5),
 
-                        // Third feed
-                       /* new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed()
-                        //new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()*/
                 ))
                 .stopAndAdd(new stopShot())
                 .stopAndAdd(new SequentialAction(
@@ -298,25 +285,11 @@ public class Q2AutoRedFlowerComplex extends LinearOpMode {
                         new SleepAction(0.4),
                         new stopFeed()
 
-                        //new SleepAction(1.5),
-
-                        // Third feed
-                       /* new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed()
-                        //new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()*/
                 ))
                 .stopAndAdd(new stopShot())
                 .waitSeconds(0.5)
                 //second shot
-                //second shot
+
                 .stopAndAdd(new SequentialAction(
                         new stopShot(),
                         new reverseFeed(),
@@ -338,20 +311,6 @@ public class Q2AutoRedFlowerComplex extends LinearOpMode {
                         new SleepAction(0.5),
                         new stopFeed()
 
-                        //new SleepAction(1.5),
-
-                        // Third feed
-                      /*  new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed()
-                        //new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()*/
                 ))
                 .stopAndAdd(new stopShot())
 
