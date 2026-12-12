@@ -20,7 +20,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 @TeleOp
-public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
+public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
 
     // Starting alliance. Can be switched with buttons during INIT or the match:
     //   Gamepad 2 X = BLUE tags (38-45)
@@ -140,7 +140,7 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
                 }
                 break;
             case SHOOT:
-                feeder.setPower(1.0);
+                feeder.setPower(0.8);
                 if (pollenTimer.seconds() >= 0.4) setPollenShot(Shot.REVERSE);
                 break;
             case REVERSE:
@@ -192,7 +192,7 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
                 }
                 break;
             case SHOOT:
-                feeder.setPower(1.0);
+                feeder.setPower(0.8);
                 if (nectarTimer.seconds() >= 0.5) setNectarShot(Shot.REVERSE);
                 break;
             case REVERSE:
@@ -273,18 +273,17 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
         nectarTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         // ---------------- Turret servo / Limelight setup ----------------
-        // Swapped "ps" and "ns" to match physical servo wiring on the robot hub ports
         pollenAligner.init(hardwareMap, "ps", POLLEN_FORWARD);
-        nectarAligner.init(hardwareMap, "ns", NECTAR_FORWARD);
+        // nectarAligner.init(hardwareMap, "ns", NECTAR_FORWARD);
 
         pollenAligner.setkP(0.0015);
         pollenAligner.setkD(0.00003);
 
-        nectarAligner.setkP(0.0010);
-        nectarAligner.setkD(0.00003);
+        // nectarAligner.setkP(0.0010);
+        // nectarAligner.setkD(0.00003);
 
         pollenAligner.setOffset(0.0);
-        nectarAligner.setOffset(0.0);
+        // nectarAligner.setOffset(0.0);
 
         applyAlliance();
 
@@ -327,8 +326,8 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
         double headingOffset =
                 imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
-        // Move pollen turret to starting position right after START (nectar servo commented out)
-        pollenAligner.moveTo(POLLEN_FORWARD);
+        // Turret aligners maintain their initial physical positions at start
+        // pollenAligner.moveTo(POLLEN_FORWARD);
         // nectarAligner.moveTo(NECTAR_FORWARD);
 
         limelight.start();
@@ -468,11 +467,11 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
             if (shooting) {
                 autoFeedActive = false; // the shoot sequence owns the feeder
             } else if (gamepad2.left_bumper) {
-                feeder.setPower(1.0);
+                feeder.setPower(0.8);
             } else if (gamepad2.right_bumper) {
                 feeder.setPower(-0.50); // Reduced reverse power (moves down/back a little less)
             } else if (autoFeedActive || targetReached) {
-                feeder.setPower(1.0); // Runs for 1.5 seconds once target speed is reached
+                feeder.setPower(0.8); // Runs for 1.5 seconds once target speed is reached
             } else if (Math.abs(intakePower) > 0.05) {
                 feeder.setPower(intakePower > 0 ? -0.65 : 0.65); // Reduced reverse intake power
             } else {
@@ -501,9 +500,12 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
                 // nectarAligner.update(result, telemetry, "Nectar");
             } else {
                 pollenAligner.resetTimer();
-                nectarAligner.resetTimer();
+                // nectarAligner.resetTimer();
 
-                double joystick = gamepad2.left_stick_x;
+                double joystick = (Math.abs(gamepad2.right_stick_x) > JOYSTICK_DEADZONE)
+                        ? gamepad2.right_stick_x
+                        : gamepad2.left_stick_x;
+
                 double pollenStick = POLLEN_STICK_SIGN * joystick;
 
                 double pollenNewPosition = manualTurretControl(
@@ -518,7 +520,6 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
                 telemetry.addData("Manual Joystick", joystick);
                 telemetry.addData("Pollen Command", pollenNewPosition);
                 telemetry.addData("Pollen Servo", pollenAligner.getPosition());
-                telemetry.addData("Nectar Servo", nectarAligner.getPosition());
             }
 
             // ---------------- Telemetry ----------------
@@ -531,11 +532,11 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
             telemetry.addData("Flower 2 position", flowerServo2.getPosition());
 
             telemetry.addData("Pollen servo position", pollenAligner.getPosition());
-            telemetry.addData("Nectar servo position", nectarAligner.getPosition());
+            // telemetry.addData("Nectar servo position", nectarAligner.getPosition());
             telemetry.addData("Pollen alignment error", pollenAligner.getLastError());
-            telemetry.addData("Nectar alignment error", nectarAligner.getLastError());
+            // telemetry.addData("Nectar alignment error", nectarAligner.getLastError());
             telemetry.addData("Tags seen",
-                    result != null ? result.getFiducialResults().size() : 0);
+                    (result != null && result.getFiducialResults() != null) ? result.getFiducialResults().size() : 0);
 
             telemetry.update();
         }
@@ -552,7 +553,7 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
         // Positional servos are not commanded to zero.
 
         pollenAligner.stop();
-        nectarAligner.stop();
+        // nectarAligner.stop();
         limelight.stop();
     }
 
@@ -575,11 +576,11 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
         int maxTagId = blueAlliance ? 45 : 37;
 
         pollenAligner.setTargetTagRange(minTagId, maxTagId);
-        nectarAligner.setTargetTagRange(minTagId, maxTagId);
+        // nectarAligner.setTargetTagRange(minTagId, maxTagId);
 
         // Clear old PD history so the switch doesn't cause a jump.
         pollenAligner.resetTimer();
-        nectarAligner.resetTimer();
+        // nectarAligner.resetTimer();
     }
 
     private String allianceName() {
@@ -698,7 +699,7 @@ public class Qualifier2TeleOpFinalSmartShot extends LinearOpMode {
         }
 
         public void update(LLResult result, Telemetry telemetry, String name) {
-            if (result == null || !result.isValid()) {
+            if (result == null || !result.isValid() || result.getFiducialResults() == null) {
                 firstRun = true;
                 return;
             }
