@@ -361,12 +361,12 @@ public class Q2AutoRedFlowerComplex extends LinearOpMode {
 
 
                 //goes to parking zone
-                .strafeTo(new Vector2d(-40, -57))
+                .strafeTo(new Vector2d(-36, -57))
                 .turnTo(Math.toRadians(90))
 
                 /*
                 .strafeTo(new Vector2d(-15, -56))
-                .turnTo(Math.toRadians(90))
+                .turnTo(Math.toRadians(90
                  */
 
 
