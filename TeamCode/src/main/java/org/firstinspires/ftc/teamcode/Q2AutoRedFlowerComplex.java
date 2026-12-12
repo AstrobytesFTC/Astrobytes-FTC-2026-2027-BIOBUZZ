@@ -316,6 +316,7 @@ public class Q2AutoRedFlowerComplex extends LinearOpMode {
                 .stopAndAdd(new stopShot())
                 .waitSeconds(0.5)
                 //second shot
+                //second shot
                 .stopAndAdd(new SequentialAction(
                         new stopShot(),
                         new reverseFeed(),
