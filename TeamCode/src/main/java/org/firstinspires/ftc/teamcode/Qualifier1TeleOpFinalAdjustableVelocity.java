@@ -20,7 +20,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 @TeleOp(name = "Qualifier TeleOp 1 (Auto + Manual)", group = "Qualifier")
-public class Qualifier1TeleOpFinal extends LinearOpMode {
+public class Qualifier1TeleOpFinalAdjustableVelocity extends LinearOpMode {
 
     // Starting alliance. Can be switched with buttons during INIT or the match:
     //   Gamepad 2 X = BLUE tags (38-45)
@@ -75,6 +75,11 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
     private final TurretLimelightCluster nectarAligner = new TurretLimelightCluster();
 
     // ---------------- State ----------------
+    private double polTargetVel = 1900;
+    private double necTargetVel = NECTAR_TARGET_VELOCITY;
+    private boolean lastVelUp = false;
+    private boolean lastVelDown = false;
+
     private boolean isFlowerUp = true;
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
@@ -100,7 +105,7 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
         if (Math.abs(joystick) < JOYSTICK_DEADZONE) {
             return currentPosition;
         }
-        return Range.clip(currentPosition + joystick * MANUAL_TURRET_SPEED, 0.1, 0.9);
+        return Range.clip(currentPosition + joystick * MANUAL_TURRET_SPEED, 0.0, 1.0);
     }
 
     @Override
@@ -154,6 +159,11 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
         nectarTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         nectarTurret.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         nectarTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        // ---------------- Feeder motor setup ----------------
+        feeder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        feeder.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        feeder.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         // ---------------- Turret servo / Limelight setup ----------------
         pollenAligner.init(hardwareMap, "ps", POLLEN_FORWARD);
@@ -209,6 +219,10 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
         double headingOffset =
                 imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
+        // Move pollen turret to starting position right after START (nectar servo commented out)
+        pollenAligner.moveTo(POLLEN_FORWARD);
+        // nectarAligner.moveTo(NECTAR_FORWARD);
+
         limelight.start();
 
         while (opModeIsActive()) {
@@ -261,9 +275,22 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
             double intakePower = (gamepad1.left_trigger - gamepad1.right_trigger) * intakeScale;
             intake.setPower(intakePower);
 
+            // ---------------- Adjustable Pollen Target Velocity (Gamepad 1 D-pad UP/DOWN) ----------------
+            boolean velUp = gamepad1.dpad_up;
+            boolean velDown = gamepad1.dpad_down;
+            if (velUp && !lastVelUp) {
+                polTargetVel += 50;
+            }
+            if (velDown && !lastVelDown) {
+                polTargetVel -= 50;
+            }
+            polTargetVel = Range.clip(polTargetVel, 0, 2800);
+            lastVelUp = velUp;
+            lastVelDown = velDown;
+
             // ---------------- Turret motor velocity control ----------------
             if (gamepad2.a) {
-                pollenTurret.setVelocity(POLLEN_TARGET_VELOCITY);
+                pollenTurret.setVelocity(polTargetVel);
             } else if (Math.abs(intakePower) > 0.05) {
                 pollenTurret.setVelocity(-200);
             } else {
@@ -271,7 +298,7 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
             }
 
             if (gamepad2.b) {
-                nectarTurret.setVelocity(NECTAR_TARGET_VELOCITY);
+                nectarTurret.setVelocity(necTargetVel);
             } else if (Math.abs(intakePower) > 0.05) {
                 nectarTurret.setVelocity(-200);
             } else {
@@ -305,10 +332,10 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
             double nectarVel = nectarTurret.getVelocity();
 
             boolean pollenOnTarget = gamepad2.a
-                    && Math.abs(pollenVel - POLLEN_TARGET_VELOCITY) <= POLLEN_TARGET_VELOCITY * 0.05;
+                    && Math.abs(pollenVel - polTargetVel) <= polTargetVel * 0.05;
 
             boolean nectarOnTarget = gamepad2.b
-                    && Math.abs(nectarVel - NECTAR_TARGET_VELOCITY) <= NECTAR_TARGET_VELOCITY * 0.05;
+                    && Math.abs(nectarVel - necTargetVel) <= necTargetVel * 0.05;
 
             boolean targetReached = false;
 
@@ -335,11 +362,11 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
             if (gamepad2.left_bumper) {
                 feeder.setPower(1.0);
             } else if (gamepad2.right_bumper) {
-                feeder.setPower(-0.65);
+                feeder.setPower(-0.50); // Reduced reverse power
             } else if (autoFeedActive || targetReached) {
                 feeder.setPower(1.0); // Runs for 1.5 seconds once target speed is reached
             } else if (Math.abs(intakePower) > 0.05) {
-                feeder.setPower(intakePower > 0 ? -0.85 : 0.85);
+                feeder.setPower(intakePower > 0 ? -0.65 : 0.65); // Reduced reverse intake power
             } else {
                 feeder.setPower(0.0);
             }
@@ -363,7 +390,7 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
             if (alignOn) {
                 // ---------------- Auto-align ----------------
                 pollenAligner.update(result, telemetry, "Pollen");
-                nectarAligner.update(result, telemetry, "Nectar");
+                // nectarAligner.update(result, telemetry, "Nectar");
             } else {
                 // ---------------- Manual turret control ----------------
                 // Keeps PD history clean so auto starts without a jump.
@@ -371,16 +398,16 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
                 nectarAligner.resetTimer();
 
                 double pollenStick = POLLEN_STICK_SIGN * gamepad2.left_stick_x;
-                double nectarStick = NECTAR_STICK_SIGN * gamepad2.right_stick_x;
 
                 pollenAligner.setManualPosition(
                         manualTurretControl(pollenStick, pollenAligner.getPosition()));
-                nectarAligner.setManualPosition(
-                        manualTurretControl(nectarStick, nectarAligner.getPosition()));
+                // nectarAligner.setManualPosition(
+                //        manualTurretControl(nectarStick, nectarAligner.getPosition()));
             }
 
             // ---------------- Telemetry ----------------
             telemetry.addData("Heading (deg)", Math.toDegrees(botHeading));
+            telemetry.addData("Pollen Target Velocity", polTargetVel);
             telemetry.addData("Pollen vel", pollenTurret.getVelocity());
             telemetry.addData("Nectar vel", nectarTurret.getVelocity());
             telemetry.addData("Feeder power", feeder.getPower());
@@ -467,8 +494,8 @@ public class Qualifier1TeleOpFinal extends LinearOpMode {
         private final double angleTolerance = 0.7;
         private static final double MAX_STEP = 0.008;
 
-        private final double minPosition = 0.1;
-        private final double maxPosition = 0.9;
+        private final double minPosition = 0.0;
+        private final double maxPosition = 1.0;
         private double currentPosition = 0.3;
         private double power = 0;
         private double offset = 0;
