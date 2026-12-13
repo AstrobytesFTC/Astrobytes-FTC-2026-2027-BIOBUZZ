@@ -34,7 +34,7 @@ public class Qualifier2TeleOpFinalSmartShotUSETHIS extends LinearOpMode {
     private static final boolean INVERT_ALL_DRIVE = false;
 
     // ---------------- Turret motor constants ----------------
-    private static final double POLLEN_TARGET_VELOCITY = 1775;
+    private static final double POLLEN_TARGET_VELOCITY = 1750;
     private static final double NECTAR_TARGET_VELOCITY = 1475;
 
     // ---------------- Turret servo constants ----------------
