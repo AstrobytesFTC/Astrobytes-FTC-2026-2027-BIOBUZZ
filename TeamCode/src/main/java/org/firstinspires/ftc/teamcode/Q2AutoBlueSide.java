@@ -19,8 +19,8 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = "Auto Red Side ", group = "Autonomous")
-public class AutoRedSide extends LinearOpMode {
+@Autonomous(name = " Q2 Auto Blue Side", group = "Autonomous")
+public class Q2AutoBlueSide extends LinearOpMode {
 
     private DcMotor intake;
     private DcMotorEx feeder;
@@ -32,7 +32,7 @@ public class AutoRedSide extends LinearOpMode {
     private Servo flowerServo;
 
     public static double velocityPowerFar = 1300;
-    public static double velocityPowerNear = 1400;
+    public static double velocityPowerNear = 1750;
 
     public class frontShot implements Action {
         @Override
@@ -62,13 +62,6 @@ public class AutoRedSide extends LinearOpMode {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             feeder.setPower(0);
-            return false;
-        }
-    }
-    public class runShooter implements Action {
-        @Override
-        public boolean run(@NonNull TelemetryPacket packet) {
-
             return false;
         }
     }
@@ -106,13 +99,12 @@ public class AutoRedSide extends LinearOpMode {
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
-        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
-        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
-
 
         pollenServo = hardwareMap.get(Servo.class, "ps");
         nectarServo = hardwareMap.get(Servo.class, "ns");
         flowerServo = hardwareMap.get(Servo.class, "fs");
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 15.2, 0.0, 0.0));
+        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
 
         // ---------------- Turret setup ----------------
         pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -120,53 +112,85 @@ public class AutoRedSide extends LinearOpMode {
         pollenTurret.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         pollenTurret.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        Pose2d beginPose = new Pose2d(new Vector2d(63, -16), Math.toRadians(0));
+        Pose2d beginPose = new Pose2d(new Vector2d(-63, 16), Math.toRadians(180));
         MecanumDrive drive = new MecanumDrive(hardwareMap, beginPose);
 
         waitForStart();
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
-                .lineToX(58)
+                .lineToX(-59)
                 .stopAndAdd(new SequentialAction(
                         new frontShot(),
-                        //new SleepAction(2.5),
+                        // new SleepAction(2.5),
                         // First feed
                         new waitForShooterSpeed(),
                         new feedIn(),
                         new SleepAction(0.4),
                         new stopFeed(),
 
-                        //new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        // new SleepAction(1.5), // Pause for flywheel RPM recovery
                         //Second feed
-
                         new waitForShooterSpeed(),
-                        new feedIn(),
+                        new  feedIn(),
                         new SleepAction(0.4),
                         new stopFeed()
 
-                        //new SleepAction(1.5),
-
+                        /*//new SleepAction(1.5),
                         // Third feed
-                       /* new waitForShooterSpeed(),
+                        new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(1),
-                        new stopFeed()
-                        //new SleepAction(1.5)
+                        new SleepAction(0.3),
+                        new stopFeed()*/
+                        // new SleepAction(1.5)
 //                        // Fourth feed
 //                        new feedIn(),
 //                        new SleepAction(0.4),
 //                        new stopFeed(),
 //                        // Stop shooter
-//                        new stopShot()*/
+//                        new stopShot()
                 ))
                 .stopAndAdd(new stopShot())
                 .waitSeconds(0.5)
-                //second shot
+                .stopAndAdd(new SequentialAction(
+                        new stopShot(),
+                        new reverseFeed(),
+                        new SleepAction(0.35),
+                        new stopFeed(),
+                        new frontShot(),
+                        // new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed(),
+
+                        // new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.5),
+                        new stopFeed()
+
+                        /*//new SleepAction(1.5),
+                        // Third feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.3),
+                        new stopFeed()*/
+                        // new SleepAction(1.5)
+//                        // Fourth feed
+//                        new feedIn(),
+//                        new SleepAction(0.4),
+//                        new stopFeed(),
+//                        // Stop shooter
+//                        new stopShot()
+                ))
 
                 .stopAndAdd(new stopShot())
-                .strafeTo(new Vector2d(21, -54))
-                .strafeTo(new Vector2d(-15, -58))
-                .turnTo(Math.toRadians(90))
+
+                .strafeTo(new Vector2d(-21, 52))
+                .strafeTo(new Vector2d(18, 56))
+                .turnTo(Math.toRadians(-90))
                 .build();
 
         Actions.runBlocking(Scrimmage2Auto);

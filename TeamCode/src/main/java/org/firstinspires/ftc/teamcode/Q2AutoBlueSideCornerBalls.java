@@ -12,7 +12,6 @@ import com.acmerobotics.roadrunner.Vector2d;
 import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -20,8 +19,8 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = "Auto Blue Corner Balls", group = "Autonomous")
-public class AutoBlueSideCornerBalls extends LinearOpMode {
+@Autonomous(name = " Q2 Auto Blue Corner Balls", group = "Autonomous")
+public class Q2AutoBlueSideCornerBalls extends LinearOpMode {
 
     private DcMotor intake;
     private DcMotorEx feeder;
@@ -34,7 +33,7 @@ public class AutoBlueSideCornerBalls extends LinearOpMode {
     private Servo flowerServo2;
 
     public static double velocityPowerFar = 1300;
-    public static double velocityPowerNear = 1400;
+    public static double velocityPowerNear = 1750;
 
     public class frontShot implements Action {
         @Override
@@ -87,8 +86,8 @@ public class AutoBlueSideCornerBalls extends LinearOpMode {
     public class flowerDown implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            flowerServo.setPosition(0.35);
-            flowerServo2.setPosition(0.35);
+            flowerServo.setPosition(0.4);
+            flowerServo2.setPosition(0.4);
             return false;
         }
     }
@@ -164,7 +163,7 @@ public class AutoBlueSideCornerBalls extends LinearOpMode {
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
-        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 15.2, 0.0, 0.0));
         nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
 
 
