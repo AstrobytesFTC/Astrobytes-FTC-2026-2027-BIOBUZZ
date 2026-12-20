@@ -247,7 +247,7 @@ public class Q2AutoRedSideFlower extends LinearOpMode {
                 .stopAndAdd(new reverseShooter())
 
                 //goes to the flower and intakes
-                .strafeTo(new Vector2d(27,-55.5))
+                .strafeTo(new Vector2d(27,-56.5))// previous was -55.5
                 .waitSeconds(1.5)
                 .strafeTo(new Vector2d(27,-45))
                 .stopAndAdd(new stopFeed())

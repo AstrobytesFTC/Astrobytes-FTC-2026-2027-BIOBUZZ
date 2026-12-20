@@ -21,8 +21,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 
 @Config
-@Autonomous(name = " Auto Blue Easy", group = "Autonomous")
-public class AutoBlueEasy extends LinearOpMode {
+@Autonomous(name = " Q2 Auto Blue Easy", group = "Autonomous")
+public class Qual2AutoBlueEasy extends LinearOpMode {
 
 
     private DcMotor frontLeftMotor;
@@ -90,7 +90,7 @@ public class AutoBlueEasy extends LinearOpMode {
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
 
-                .strafeTo(new Vector2d(46, 57))
+                .strafeTo(new Vector2d(48,59))
                 .turnTo(Math.toRadians(-90))
 
                 .build();

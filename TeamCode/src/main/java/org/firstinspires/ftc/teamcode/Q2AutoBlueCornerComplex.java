@@ -19,8 +19,8 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Config
-@Autonomous(name = " Auto Blue Side", group = "Autonomous")
-public class AutoBlueSide extends LinearOpMode {
+@Autonomous(name = "Q2 Auto Blue Corner Complex", group = "Autonomous")
+public class Q2AutoBlueCornerComplex extends LinearOpMode {
 
     private DcMotor intake;
     private DcMotorEx feeder;
@@ -30,9 +30,10 @@ public class AutoBlueSide extends LinearOpMode {
     private Servo pollenServo;
     private Servo nectarServo;
     private Servo flowerServo;
+    private Servo flowerServo2;
 
     public static double velocityPowerFar = 1300;
-    public static double velocityPowerNear = 1400;
+    public static double velocityPowerNear = 1725;
 
     public class frontShot implements Action {
         @Override
@@ -65,6 +66,58 @@ public class AutoBlueSide extends LinearOpMode {
             return false;
         }
     }
+
+    public class startIntake implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            intake.setPower(-1);
+            return false;
+        }
+    }
+
+    public class stopIntake implements Action{
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            intake.setPower(0);
+            return false;
+        }
+    }
+
+    public class flowerDown implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            flowerServo.setPosition(0.4);
+            flowerServo2.setPosition(0.4);
+            return false;
+        }
+    }
+
+    public class flowerUp implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            flowerServo.setPosition(0.80);
+            flowerServo2.setPosition(0.80);
+            return false;
+        }
+    }
+
+    /*public class stopFlower implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            flowerServo.setPosition(0);
+            flowerServo2.setPosition(0);
+            return false;
+        }
+    }
+
+    public class holdFlower implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            flowerServo.setPosition(0.15);
+            flowerServo2.setPosition(0.15);
+            return false;
+        }
+    }*/
     public class waitForShooterSpeed implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
@@ -86,10 +139,21 @@ public class AutoBlueSide extends LinearOpMode {
     public class reverseFeed implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
+            feeder.setPower(-0.4);
+            return false;
+        }
+    }
+
+    public class reverseShooterAndFeeder implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            pollenTurret.setVelocity(-300); // Reverse, ticks/second
             feeder.setPower(-0.55);
             return false;
         }
     }
+
+
 
 
 
@@ -99,12 +163,14 @@ public class AutoBlueSide extends LinearOpMode {
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         pollenTurret = hardwareMap.get(DcMotorEx.class, "pt");
         nectarTurret = hardwareMap.get(DcMotorEx.class, "nt");
+        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 15.2, 0.0, 0.0));
+        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
+
 
         pollenServo = hardwareMap.get(Servo.class, "ps");
         nectarServo = hardwareMap.get(Servo.class, "ns");
         flowerServo = hardwareMap.get(Servo.class, "fs");
-        pollenTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(13.6, 10.0, 0.0, 0.0));
-        nectarTurret.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(14.3, 15.0, 0.0, 0.0));
+        flowerServo2 = hardwareMap.get(Servo.class, "fs2");
 
         // ---------------- Turret setup ----------------
         pollenTurret.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -118,7 +184,8 @@ public class AutoBlueSide extends LinearOpMode {
         waitForStart();
 
         Action Scrimmage2Auto = drive.actionBuilder(beginPose)
-                .lineToX(-59)
+
+                .lineToX(-58)
                 .stopAndAdd(new SequentialAction(
                         new frontShot(),
                         // new SleepAction(2.5),
@@ -131,68 +198,104 @@ public class AutoBlueSide extends LinearOpMode {
                         // new SleepAction(1.5), // Pause for flywheel RPM recovery
                         //Second feed
                         new waitForShooterSpeed(),
-                        new  feedIn(),
+                        new feedIn(),
                         new SleepAction(0.4),
                         new stopFeed()
-
-                        /*//new SleepAction(1.5),
-                        // Third feed
-                        new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(0.3),
-                        new stopFeed()*/
-                        // new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()
                 ))
                 .stopAndAdd(new stopShot())
+
+
+                //turn and go to the intake position & put the flower servo down
+                .turnTo(Math.toRadians(90))
+
+                .strafeTo(new Vector2d(-66,40))
+                .stopAndAdd(new flowerDown())
+                .stopAndAdd(new startIntake())
+                .stopAndAdd(new feedIn())
+
+
+                .waitSeconds(0.25)
+                // .stopAndAdd(new stopFlower())
+
+
+                //intake starts
+
+                .strafeTo(new Vector2d(-66,54))
+                .strafeTo(new Vector2d(-66,40))
                 .waitSeconds(0.5)
+                .stopAndAdd(new flowerUp())
+                .stopAndAdd(new stopIntake())
+                .stopAndAdd(new stopFeed())
+
+
+                .strafeTo(new Vector2d(-58,16))
+                .turnTo(Math.toRadians(180))
                 .stopAndAdd(new SequentialAction(
-                        new stopShot(),
-                        new reverseFeed(),
-                        new SleepAction(0.35),
-                        new stopFeed(),
                         new frontShot(),
                         // new SleepAction(2.5),
                         // First feed
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(0.5),
+                        new SleepAction(0.4),
                         new stopFeed(),
 
                         // new SleepAction(1.5), // Pause for flywheel RPM recovery
                         //Second feed
                         new waitForShooterSpeed(),
                         new feedIn(),
-                        new SleepAction(0.5),
+                        new SleepAction(0.4),
                         new stopFeed()
-
-                        /*//new SleepAction(1.5),
-                        // Third feed
-                        new waitForShooterSpeed(),
-                        new feedIn(),
-                        new SleepAction(0.3),
-                        new stopFeed()*/
-                        // new SleepAction(1.5)
-//                        // Fourth feed
-//                        new feedIn(),
-//                        new SleepAction(0.4),
-//                        new stopFeed(),
-//                        // Stop shooter
-//                        new stopShot()
                 ))
-
                 .stopAndAdd(new stopShot())
 
-                .strafeTo(new Vector2d(-21, 52))
-                .strafeTo(new Vector2d(18, 56))
-                .turnTo(Math.toRadians(-90))
+                .strafeTo(new Vector2d(0,54))
+                .turnTo(Math.toRadians(0))
+                .strafeTo(new Vector2d(45,25))
+                .stopAndAdd(new flowerDown())
+                .stopAndAdd(new startIntake())
+                .stopAndAdd(new feedIn())
+                .strafeTo(new Vector2d(55,25))
+                .waitSeconds(1)
+                .strafeTo(new Vector2d(45,25))
+                .stopAndAdd(new flowerUp())
+                .stopAndAdd(new stopIntake())
+                .stopAndAdd(new stopFeed())
+
+
+                .strafeTo(new Vector2d(52,15))
+                .stopAndAdd(new SequentialAction(
+                        new frontShot(),
+                        // new SleepAction(2.5),
+                        // First feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed(),
+
+                        // new SleepAction(1.5), // Pause for flywheel RPM recovery
+                        //Second feed
+                        new waitForShooterSpeed(),
+                        new feedIn(),
+                        new SleepAction(0.4),
+                        new stopFeed()
+                ))
+                .stopAndAdd(new stopShot())
+
+                // goes to the parking zone and turns
+                .strafeTo(new Vector2d(15, 58))
+                .turnTo(Math.toRadians(360))
                 .build();
 
         Actions.runBlocking(Scrimmage2Auto);
+
+
+        while (opModeIsActive()) {
+            flowerServo.setPosition(0.80);
+            flowerServo2.setPosition(0.80);
+            sleep(20);
+        }
+
+        flowerServo.setPosition(0);
+        flowerServo2.setPosition(0);
     }
 }
