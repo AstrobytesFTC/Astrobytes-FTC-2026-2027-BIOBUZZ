@@ -42,7 +42,7 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
     private static final double NECTAR_TARGET_VELOCITY = 1475;
 
     // ---------------- Turret servo constants ----------------
-    private static final double POLLEN_FORWARD = 1.0;
+    private static final double POLLEN_FORWARD = 0.5;   // where the turret goes at START (manual mode)
     private static final double NECTAR_FORWARD = 1.0;
 
     // Manual turret control. Flip a sign to -1.0 if that turret moves the wrong way.
@@ -59,14 +59,14 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
     // blue 38-41 / 42-45). The turret aims at whichever of your two is closer.
     // Positions are in the SAME coordinate system as your autos (inches).
     // From Meep Meep (A = left / -X side, B = right / +X side). Fine-tune if needed.
-    public static double BLUE_HIVE_A_X = -10.0;
-    public static double BLUE_HIVE_A_Y = 14.0;
-    public static double BLUE_HIVE_B_X = 16.0;
-    public static double BLUE_HIVE_B_Y = 14.0;
+    public static double BLUE_HIVE_A_X = -1.5;
+    public static double BLUE_HIVE_A_Y = 16.3;
+    public static double BLUE_HIVE_B_X = 27.5;
+    public static double BLUE_HIVE_B_Y = 18.7;
     public static double RED_HIVE_A_X  = -16.0;
     public static double RED_HIVE_A_Y  = -13.0;
-    public static double RED_HIVE_B_X  = 10.0;
-    public static double RED_HIVE_B_Y  = -13.0;
+    public static double RED_HIVE_B_X  = 20.0;
+    public static double RED_HIVE_B_Y  = -7.0;
 
     // How much closer the other hive must be before the turret switches to it.
     // Stops the turret flicking back and forth when you're halfway between them.
@@ -84,13 +84,13 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
     //                  (command 0.3 and 0.7, measure the angle between them,
     //                   SERVO_PER_RAD = 0.4 / thatAngleInRadians)
     //   SERVO_SIGN   : flip to -1.0 if the turret swings away from the hive
-    public static double SERVO_CENTER  = 1.0;   // measured: 1.0 = straight back
-    public static double SERVO_PER_RAD = 1.14;  // measured: 1.0 -> 0.7027 = 15 degrees
+    public static double SERVO_CENTER  = 0.5;   // straight back (re-set any time with Gamepad 2 OPTIONS)
+    public static double SERVO_PER_RAD = 0.55;  // estimate: 0.2 of servo = 15 deg. RE-MEASURE once the turret stops slipping
     public static double SERVO_SIGN    = 1.0;
 
-    // Physical limits of the pollen turret. The code never sends the servo past these,
-    // so it can't push the turret into its hard stops (which strains/heats the servo).
-    // Measured: 1.0 = straight back, ~0.8 = as far as it physically turns.
+    // Limits of the pollen turret servo. The code never sends the servo past these.
+    // Nothing physically blocks the turret now, so the full servo range is allowed.
+    // If something is ever added that the turret can hit, set these just inside it.
     public static double SERVO_MIN = 0.0;
     public static double SERVO_MAX = 1.0;
 
@@ -103,8 +103,21 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
     // Aiming from the turret instead of the robot center matters most up close.
     // TODO: measure. X = forward(+)/back(-), Y = left(+)/right(-). 0, 0 = turret at center.
     // Turrets on the back of the robot => TURRET_OFFSET_X is NEGATIVE (e.g. -6.0).
-    public static double TURRET_OFFSET_X = 0.0;
-    public static double TURRET_OFFSET_Y = 0.0;
+    public static double TURRET_OFFSET_X = -5.5;  // measured
+    public static double TURRET_OFFSET_Y = 3.0;   // measured (toward robot's left)
+
+    // ---------------- Limelight turret aiming (Limelight mode) ----------------
+    // The Limelight is on the nectar turret which does not move, so the camera is fixed
+    // to the robot. The camera's tx (degrees the hive is off-center) tells us directly
+    // which angle the POLLEN turret needs, so pollen jumps straight there (like odometry mode).
+    //   LL_CAMERA_ANGLE_DEG: where the camera points, measured from pollen's "straight back".
+    //                        0 = camera also points straight back. + = toward robot's right.
+    //   LL_TX_SIGN        : flip to -1 if pollen swings the WRONG way when the hive is off-center.
+    //   LL_OFFSET_DEG     : add a few degrees if pollen always ends up a little to one side
+    //                       (the camera and the pollen barrel are in different spots).
+    public static double LL_CAMERA_ANGLE_DEG = 0.0;
+    public static double LL_TX_SIGN = 1.0;
+    public static double LL_OFFSET_DEG = 0.0;
 
     // ---------------- Limelight drift correction (Kalman filter) ----------------
     // Off until odometry aiming works. Turn on once the Limelight outputs a robot
@@ -600,10 +613,14 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
                 turretMode = TurretMode.LIMELIGHT;
             }
 
+
+
+
             // Switch which alliance's tags are tracked.
             checkAllianceButtons();
 
             telemetry.addData("TURRET MODE", turretMode);
+            telemetry.addData("SERVO_CENTER (straight back)", "%.3f", SERVO_CENTER);
             telemetry.addData("INTAKE SPEED", intakeHighSpeed ? "85% (BOOST)" : "80% (BASE)");
             telemetry.addData("ALLIANCE", allianceName() + " (tags " + tagRangeText() + ")");
 
@@ -622,9 +639,23 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
                 pollenAligner.setManualPosition(target);
                 telemetry.addData("Odo turret target", "%.3f", target);
             } else if (turretMode == TurretMode.LIMELIGHT) {
-                // ---------------- Old Limelight aim (backup) ----------------
-                pollenAligner.update(result, telemetry, "Pollen");
-                // nectarAligner.update(result, telemetry, "Nectar");
+                // ---------------- Limelight aim (camera on the fixed nectar turret) ----------------
+                Double tx = pollenAligner.bestClusterTx(result);
+                if (tx != null) {
+                    // Camera's right = robot's left when the camera looks out the back,
+                    // so a hive at +tx needs pollen at -tx (flip LL_TX_SIGN if backwards).
+                    double angleDeg = LL_CAMERA_ANGLE_DEG - LL_TX_SIGN * tx + LL_OFFSET_DEG;
+                    double target = Range.clip(
+                            SERVO_CENTER + SERVO_SIGN * Math.toRadians(angleDeg) * SERVO_PER_RAD,
+                            SERVO_MIN, SERVO_MAX);
+                    pollenAligner.setManualPosition(target);
+                    telemetry.addData("LL tx (deg)", "%.1f", tx);
+                    telemetry.addData("LL pollen angle (deg)", "%.1f", angleDeg);
+                    telemetry.addData("LL pollen target", "%.3f", target);
+                } else {
+                    // No good tags this frame: keep the turret where it is.
+                    telemetry.addLine("LL: no tag cluster - holding turret");
+                }
             } else {
                 pollenAligner.resetTimer();
                 // nectarAligner.resetTimer();
@@ -882,7 +913,7 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
         private final double goalX = 0;
         private double lastError = 0;
         private final double angleTolerance = 0.7;
-        private static final double MAX_STEP = 0.008;
+        private static final double MAX_STEP = 0.08;
 
         private final double minPosition = 0.0;
         private final double maxPosition = 1.0;
@@ -1083,6 +1114,38 @@ public class Qualifier2SmartShotOdo extends LinearOpMode {
             telemetry.addData(name + " Power", power);
             telemetry.addData(name + " Servo Position", currentPosition);
             telemetry.addData(name + " Delta Time", deltaTime);
+        }
+
+        // Average tx (degrees) of the best visible cluster of this alliance's tags,
+        // or null if there isn't one with at least MIN_TAGS_IN_CLUSTER tags.
+        public Double bestClusterTx(LLResult result) {
+            if (result == null || !result.isValid() || result.getFiducialResults() == null) {
+                return null;
+            }
+            double[] sumTx = new double[NUM_CLUSTERS];
+            double[] sumArea = new double[NUM_CLUSTERS];
+            int[] count = new int[NUM_CLUSTERS];
+
+            for (LLResultTypes.FiducialResult fiducial : result.getFiducialResults()) {
+                int id = fiducial.getFiducialId();
+                if (minTagId >= 0 && (id < minTagId || id > maxTagId)) continue;
+                int cluster = (id - FIRST_TAG_ID) / TAGS_PER_CLUSTER;
+                if (cluster < 0 || cluster >= NUM_CLUSTERS) continue;
+                sumTx[cluster] += fiducial.getTargetXDegrees();
+                sumArea[cluster] += fiducial.getTargetArea();
+                count[cluster]++;
+            }
+
+            int best = -1;
+            for (int c = 0; c < NUM_CLUSTERS; c++) {
+                if (count[c] == 0) continue;
+                if (best < 0 || count[c] > count[best]
+                        || (count[c] == count[best] && sumArea[c] > sumArea[best])) {
+                    best = c;
+                }
+            }
+            if (best < 0 || count[best] < MIN_TAGS_IN_CLUSTER) return null;
+            return sumTx[best] / count[best];
         }
 
         public void stop() {
