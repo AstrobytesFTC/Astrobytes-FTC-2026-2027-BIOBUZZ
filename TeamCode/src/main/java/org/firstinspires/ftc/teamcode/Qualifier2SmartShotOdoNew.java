@@ -143,7 +143,13 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     // values; if a color looks wrong, change the number in Dashboard until it's right.
     public static double LIGHT_AIMED = 0.500;       // green
     public static double LIGHT_NOT_AIMED = 0.277;   // red
-    public static double LIGHT_OFF = 0.0;           // off (manual mode)
+    public static double LIGHT_OFF = 0.0;           // off (only used when LIGHT_SHOWS_TAGS = false)
+    // true  = green whenever the Limelight sees a usable cluster of your alliance's hive tags
+    //         (at least 2 tags of one hive), red when it doesn't. Works in every mode.
+    // false = green when the turret is aimed in odometry mode (old behavior).
+    public static boolean LIGHT_SHOWS_TAGS = true;
+    // Stay green this long after the tags were last seen, so a dropped frame doesn't flicker.
+    public static double LIGHT_TAG_HOLD_SEC = 0.2;
     // "Aimed" = hive is inside the turret's range AND the turret target has held still this long
     // (gives the servo time to actually get there).
     public static double AIMED_SETTLE_SEC = 0.25;
@@ -160,6 +166,23 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     // Find the value where the nectar turret (camera) points straight back, live in Dashboard.
     public static boolean HOLD_NECTAR = false;
     public static double NECTAR_CAMERA_POSITION = 0.5;
+    // (HOLD_NECTAR is only used when NECTAR_MANUAL = false.)
+
+    // ---------------- Nectar turret: manual only ----------------
+    // Nectar goes to NECTAR_START_POSITION at START and then only moves with
+    // Gamepad 2's RIGHT stick (in any mode). It never aims by itself.
+    // The Limelight rides on nectar, so the code uses nectar's angle to know where
+    // the camera is looking (for pollen's Limelight aim and the trim).
+    public static boolean NECTAR_MANUAL = true;      // false = old behavior (nectar not moved, see HOLD_NECTAR)
+    public static double NECTAR_START_POSITION = 0.5;
+    // Used only to work out where the camera points. TODO: check on the nectar turret.
+    public static double NECTAR_SERVO_CENTER  = 0.5;   // nectar servo value when it points straight back
+    public static double NECTAR_SERVO_PER_RAD = 0.55;  // same 2.75:1 turret as pollen
+    public static double NECTAR_SERVO_SIGN    = 1.0;
+    public static double NECTAR_SERVO_MIN = 0.0;       // stick can't push nectar past these
+    public static double NECTAR_SERVO_MAX = 1.0;
+    // Camera readings are only used once nectar has held still this long (the image lags while it moves).
+    public static double CAMERA_SETTLE_SEC = 0.3;
 
     // How much odometry uncertainty grows each loop (inches). ~0.1 mm, from team FRITES.
     public static double MODEL_VARIANCE = 0.004;
@@ -240,6 +263,12 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     // "Aimed" light state.
     private final ElapsedTime aimSettleTimer = new ElapsedTime();
     private double lastAimTarget = -1;
+    private final ElapsedTime tagSeenTimer = new ElapsedTime();
+
+    // Nectar (manual) state.
+    private double nectarPos = 0.5;                     // last commanded nectar servo position
+    private final ElapsedTime nectarMovedTimer = new ElapsedTime();   // time since nectar last moved
+    private boolean tagsEverSeen = false;
 
     // Kalman filter state: how unsure we are about X and Y right now (inches).
     private double varianceX = MODEL_VARIANCE;
@@ -497,10 +526,23 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
         limelight.start();
 
+        // Nectar starts at NECTAR_START_POSITION (sent in the first loop).
+        nectarPos = NECTAR_START_POSITION;
+        nectarMovedTimer.reset();
+
         while (opModeIsActive()) {
 
             // ---------------- Hold the camera (nectar turret) still ----------------
-            if (HOLD_NECTAR) {
+            if (NECTAR_MANUAL) {
+                // Gamepad 2 RIGHT stick moves nectar, in any mode.
+                if (Math.abs(gamepad2.right_stick_x) >= JOYSTICK_DEADZONE) {
+                    nectarPos = Range.clip(
+                            nectarPos + NECTAR_STICK_SIGN * gamepad2.right_stick_x * MANUAL_TURRET_SPEED,
+                            NECTAR_SERVO_MIN, NECTAR_SERVO_MAX);
+                    nectarMovedTimer.reset();
+                }
+                nectarServo.setPosition(nectarPos);
+            } else if (HOLD_NECTAR) {
                 nectarServo.setPosition(NECTAR_CAMERA_POSITION);
             }
 
@@ -699,11 +741,12 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
                 // Limelight: when it sees the target hive, learn how far off odometry is.
                 llOdoUsedThisFrame = false;
-                if (USE_LL_IN_ODO && result != null && result.getTimestamp() != llOdoLastTimestamp) {
+                if (USE_LL_IN_ODO && cameraSteady() && result != null
+                        && result.getTimestamp() != llOdoLastTimestamp) {
                     Double tx = pollenAligner.bestClusterTx(result);
                     if (tx != null) {
                         llOdoLastTimestamp = result.getTimestamp();
-                        double llAngleDeg = LL_CAMERA_ANGLE_DEG - LL_TX_SIGN * tx + LL_OFFSET_DEG;
+                        double llAngleDeg = cameraDirDeg() - LL_TX_SIGN * tx + LL_OFFSET_DEG;
                         double diff = llAngleDeg - odoAngleDeg;
                         // Only trust it if it roughly agrees (same hive, not a bad frame).
                         if (Math.abs(diff - llTrimDeg) <= LL_ODO_MAX_DIFF_DEG) {
@@ -741,7 +784,8 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 if (tx != null) {
                     // Camera's right = robot's left when the camera looks out the back,
                     // so a hive at +tx needs pollen at -tx (flip LL_TX_SIGN if backwards).
-                    double angleDeg = LL_CAMERA_ANGLE_DEG - LL_TX_SIGN * tx + LL_OFFSET_DEG;
+                    // cameraDirDeg() = where the camera points (follows nectar if you moved it).
+                    double angleDeg = cameraDirDeg() - LL_TX_SIGN * tx + LL_OFFSET_DEG;
                     double target = Range.clip(
                             SERVO_CENTER + SERVO_SIGN * Math.toRadians(angleDeg) * SERVO_PER_RAD,
                             SERVO_MIN, SERVO_MAX);
@@ -757,9 +801,13 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 pollenAligner.resetTimer();
                 // nectarAligner.resetTimer();
 
-                double joystick = (Math.abs(gamepad2.right_stick_x) > JOYSTICK_DEADZONE)
+                // Nectar uses the RIGHT stick, so pollen uses only the LEFT stick.
+                // (With NECTAR_MANUAL = false, either stick moves pollen, like before.)
+                double joystick = NECTAR_MANUAL
+                        ? gamepad2.left_stick_x
+                        : ((Math.abs(gamepad2.right_stick_x) > JOYSTICK_DEADZONE)
                         ? gamepad2.right_stick_x
-                        : gamepad2.left_stick_x;
+                        : gamepad2.left_stick_x);
 
                 double pollenStick = POLLEN_STICK_SIGN * joystick;
 
@@ -777,14 +825,33 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 telemetry.addData("Pollen Servo", pollenAligner.getPosition());
             }
 
-            // ---------------- "Aimed" light ----------------
-            if (turretMode == TurretMode.ODOMETRY) {
+            if (NECTAR_MANUAL) {
+                telemetry.addData("Nectar servo", "%.3f  (camera %.1f deg from straight back)",
+                        nectarPos, cameraDirDeg());
+            }
+
+            // ---------------- Light ----------------
+            if (turretMode != TurretMode.ODOMETRY) {
+                lastAimTarget = -1;   // restart the "aimed" settle check next time
+            }
+
+            // Does the Limelight see a usable cluster of our hive tags right now?
+            if (pollenAligner.bestClusterTx(result) != null) {
+                tagSeenTimer.reset();
+                tagsEverSeen = true;
+            }
+            boolean seesTags = tagsEverSeen && tagSeenTimer.seconds() <= LIGHT_TAG_HOLD_SEC;
+
+            if (LIGHT_SHOWS_TAGS) {
+                light.setPosition(seesTags ? LIGHT_AIMED : LIGHT_NOT_AIMED);
+            } else if (turretMode == TurretMode.ODOMETRY) {
                 light.setPosition(aimed ? LIGHT_AIMED : LIGHT_NOT_AIMED);
             } else {
                 light.setPosition(LIGHT_OFF);
-                lastAimTarget = -1;
             }
-            telemetry.addData("AIMED", aimed ? "YES (green)" : "no");
+            telemetry.addData("LIGHT", LIGHT_SHOWS_TAGS
+                    ? (seesTags ? "GREEN (sees hive tags)" : "red (no hive tags)")
+                    : (aimed ? "GREEN (aimed)" : "red / off"));
 
             // ---------------- Telemetry ----------------
             telemetry.addData("Pose", formatPose(pose));
@@ -873,6 +940,21 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
         double fieldAngle = Math.atan2(dy, dx);
         return AngleUnit.normalizeRadians(
                 fieldAngle - pose.heading.toDouble() - Math.toRadians(TURRET_MOUNT_ANGLE_DEG));
+    }
+
+    // Which way the camera (on the nectar turret) points, in degrees from straight back.
+    private double cameraDirDeg() {
+        double nectarDeg = 0.0;
+        if (NECTAR_MANUAL) {
+            nectarDeg = Math.toDegrees((nectarPos - NECTAR_SERVO_CENTER)
+                    / (NECTAR_SERVO_SIGN * NECTAR_SERVO_PER_RAD));
+        }
+        return nectarDeg + LL_CAMERA_ANGLE_DEG;
+    }
+
+    // Has nectar (the camera) held still long enough to trust the camera?
+    private boolean cameraSteady() {
+        return !NECTAR_MANUAL || nectarMovedTimer.seconds() >= CAMERA_SETTLE_SEC;
     }
 
     private double odoTurretPosition(Pose2d pose) {
