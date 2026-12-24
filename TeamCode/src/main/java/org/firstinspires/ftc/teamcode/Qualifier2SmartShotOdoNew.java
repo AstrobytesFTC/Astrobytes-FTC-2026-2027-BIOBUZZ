@@ -59,14 +59,14 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     // blue 38-41 / 42-45). The turret aims at whichever of your two is closer.
     // Positions are in the SAME coordinate system as your autos (inches).
     // From Meep Meep (A = left / -X side, B = right / +X side). Fine-tune if needed.
-    public static double BLUE_HIVE_A_X = -1.5;
-    public static double BLUE_HIVE_A_Y = 16.3;
+    public static double BLUE_HIVE_A_X = -7.0;
+    public static double BLUE_HIVE_A_Y = 17.4;
     public static double BLUE_HIVE_B_X = 27.5;
     public static double BLUE_HIVE_B_Y = 18.7;
-    public static double RED_HIVE_A_X  = -16.0;
-    public static double RED_HIVE_A_Y  = -13.0;
-    public static double RED_HIVE_B_X  = 20.0;
-    public static double RED_HIVE_B_Y  = -7.0;
+    public static double RED_HIVE_A_X  = 3.7;
+    public static double RED_HIVE_A_Y  = -0.8;
+    public static double RED_HIVE_B_X  = 31.3;
+    public static double RED_HIVE_B_Y  = -3.9;
 
     // How much closer the other hive must be before the turret switches to it.
     // Stops the turret flicking back and forth when you're halfway between them.
@@ -134,7 +134,7 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     //                          (it's probably looking at the other hive, or a bad frame)
     //   LL_MAX_TRIM_DEG      : the trim can never get bigger than this
     public static boolean USE_LL_IN_ODO = true;
-    public static double LL_TRIM_GAIN = 0.2;
+    public static double LL_TRIM_GAIN = 0.3;
     public static double LL_ODO_MAX_DIFF_DEG = 15.0;
     public static double LL_MAX_TRIM_DEG = 20.0;
 
@@ -177,12 +177,25 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     public static double NECTAR_START_POSITION = 0.5;
     // Used only to work out where the camera points. TODO: check on the nectar turret.
     public static double NECTAR_SERVO_CENTER  = 0.5;   // nectar servo value when it points straight back
-    public static double NECTAR_SERVO_PER_RAD = 0.55;  // same 2.75:1 turret as pollen
+    public static double NECTAR_SERVO_PER_RAD = 0.45;  // tuned
     public static double NECTAR_SERVO_SIGN    = 1.0;
     public static double NECTAR_SERVO_MIN = 0.0;       // stick can't push nectar past these
     public static double NECTAR_SERVO_MAX = 1.0;
     // Camera readings are only used once nectar has held still this long (the image lags while it moves).
     public static double CAMERA_SETTLE_SEC = 0.3;
+
+    // ---------------- Nectar + camera position (MEASURE THESE) ----------------
+    // Defaults = old behavior (nectar aims from pollen's spot, camera on the barrel line).
+    // Where the nectar turret's pivot is on the robot (inches), same way as TURRET_OFFSET_X/Y:
+    //   X = forward(+)/back(-), Y = robot's left(+)/right(-), from the robot's center.
+    public static double NECTAR_TURRET_OFFSET_X = -5.5;
+    public static double NECTAR_TURRET_OFFSET_Y = -3.0;   // measured (toward robot's right)
+    // How far the Limelight sits to the SIDE of nectar's barrel (inches), measured straight
+    // across, with nectar pointing straight back. + = camera is toward the robot's LEFT of the
+    // barrel, - = toward the robot's RIGHT.
+    public static double CAMERA_SIDE_OFFSET = -3.5;        // measured
+    // Extra nudge for nectar only (degrees, + = toward robot's right) if it's still a bit off.
+    public static double NECTAR_AIM_OFFSET_DEG = -2.0;   // tuned
 
     // How much odometry uncertainty grows each loop (inches). ~0.1 mm, from team FRITES.
     public static double MODEL_VARIANCE = 0.004;
@@ -751,14 +764,17 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                     if (tx != null) {
                         llOdoLastTimestamp = result.getTimestamp();
                         double llAngleDeg = cameraDirDeg() - LL_TX_SIGN * tx + LL_OFFSET_DEG;
-                        double diff = llAngleDeg - odoAngleDeg;
+                        // Where odometry says the hive should be, seen from the CAMERA's spot
+                        // (the camera is beside nectar's barrel, not at pollen's pivot).
+                        double expectedCamDeg = Math.toDegrees(cameraOdoAngle(pose));
+                        double diff = llAngleDeg - expectedCamDeg;
                         // Only trust it if it roughly agrees (same hive, not a bad frame).
                         if (Math.abs(diff - llTrimDeg) <= LL_ODO_MAX_DIFF_DEG) {
                             llTrimDeg += LL_TRIM_GAIN * (diff - llTrimDeg);
                             llTrimDeg = Range.clip(llTrimDeg, -LL_MAX_TRIM_DEG, LL_MAX_TRIM_DEG);
                             llOdoUsedThisFrame = true;
                         }
-                        telemetry.addData("LL angle vs odo (deg)", "%.1f vs %.1f", llAngleDeg, odoAngleDeg);
+                        telemetry.addData("LL angle vs odo (deg)", "%.1f vs %.1f", llAngleDeg, expectedCamDeg);
                     }
                 }
 
@@ -770,9 +786,12 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
                 // Nectar aims at the same hive, using its own servo calibration.
                 if (NECTAR_MANUAL) {
+                    // Nectar's own angle to the hive (from its own pivot), plus the same trim.
+                    double nectarAimDeg = Math.toDegrees(nectarOdoAngle(pose)) + llTrimDeg + NECTAR_AIM_OFFSET_DEG;
                     double nectarTarget = Range.clip(
-                            NECTAR_SERVO_CENTER + NECTAR_SERVO_SIGN * Math.toRadians(aimAngleDeg) * NECTAR_SERVO_PER_RAD,
+                            NECTAR_SERVO_CENTER + NECTAR_SERVO_SIGN * Math.toRadians(nectarAimDeg) * NECTAR_SERVO_PER_RAD,
                             NECTAR_SERVO_MIN, NECTAR_SERVO_MAX);
+                    telemetry.addData("Nectar odo angle (deg)", "%.1f", nectarAimDeg);
                     nectarPos = nectarTarget;
                     nectarServo.setPosition(nectarPos);
                     // Only count real moves, so tiny changes don't block the camera forever.
@@ -824,8 +843,8 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 double joystick = NECTAR_MANUAL
                         ? gamepad2.left_stick_x
                         : ((Math.abs(gamepad2.right_stick_x) > JOYSTICK_DEADZONE)
-                           ? gamepad2.right_stick_x
-                           : gamepad2.left_stick_x);
+                        ? gamepad2.right_stick_x
+                        : gamepad2.left_stick_x);
 
                 double pollenStick = POLLEN_STICK_SIGN * joystick;
 
@@ -958,6 +977,40 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
         double fieldAngle = Math.atan2(dy, dx);
         return AngleUnit.normalizeRadians(
                 fieldAngle - pose.heading.toDouble() - Math.toRadians(TURRET_MOUNT_ANGLE_DEG));
+    }
+
+    // Angle (radians) from NECTAR's straight-back direction to the hive, from nectar's own pivot.
+    // + = toward the robot's right.
+    private double nectarOdoAngle(Pose2d pose) {
+        return angleFromRobotPoint(pose, NECTAR_TURRET_OFFSET_X, NECTAR_TURRET_OFFSET_Y);
+    }
+
+    // Angle (radians, from straight back, + = robot's right) to the hive as seen from the
+    // CAMERA's spot. The camera rides on nectar, CAMERA_SIDE_OFFSET inches beside the barrel,
+    // so its spot moves around nectar's pivot as nectar turns.
+    private double cameraOdoAngle(Pose2d pose) {
+        // Nectar's barrel direction on the robot (0 = robot front, counter-clockwise).
+        double nectarRad = Math.toRadians(nectarServoToAngleDeg(nectarPos));
+        double theta = Math.toRadians(TURRET_MOUNT_ANGLE_DEG) + nectarRad;
+        // "Robot's left of the barrel" when nectar points straight back = (sin theta, -cos theta).
+        double camX = NECTAR_TURRET_OFFSET_X + CAMERA_SIDE_OFFSET * Math.sin(theta);
+        double camY = NECTAR_TURRET_OFFSET_Y - CAMERA_SIDE_OFFSET * Math.cos(theta);
+        return angleFromRobotPoint(pose, camX, camY);
+    }
+
+    // Angle (radians, from straight back, + = robot's right) from a point on the robot
+    // (offX forward, offY left, inches from center) to the current hive.
+    private double angleFromRobotPoint(Pose2d pose, double offX, double offY) {
+        double h = pose.heading.toDouble();
+        double px = pose.position.x + offX * Math.cos(h) - offY * Math.sin(h);
+        double py = pose.position.y + offX * Math.sin(h) + offY * Math.cos(h);
+        double fieldAngle = Math.atan2(hiveY() - py, hiveX() - px);
+        return AngleUnit.normalizeRadians(fieldAngle - h - Math.toRadians(TURRET_MOUNT_ANGLE_DEG));
+    }
+
+    // Nectar servo position -> nectar angle (degrees from straight back).
+    private double nectarServoToAngleDeg(double pos) {
+        return Math.toDegrees((pos - NECTAR_SERVO_CENTER) / (NECTAR_SERVO_SIGN * NECTAR_SERVO_PER_RAD));
     }
 
     // Which way the camera (on the nectar turret) points, in degrees from straight back.
