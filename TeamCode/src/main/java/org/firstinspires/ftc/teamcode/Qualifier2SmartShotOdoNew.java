@@ -42,14 +42,14 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     private static final double NECTAR_TARGET_VELOCITY = 1475;
 
     // ---------------- Turret servo constants ----------------
-    private static final double POLLEN_FORWARD = 0.5;   // where the turret goes at START (manual mode)
-    private static final double NECTAR_FORWARD = 1.0;
+    private static final double POLLEN_FORWARD = 0.5;   // where the turret goes at START (straight)
+    private static final double NECTAR_FORWARD = 0.0;
 
     // Manual turret control. Flip a sign to -1.0 if that turret moves the wrong way.
-    private static final double MANUAL_TURRET_SPEED = 0.02;
+    private static final double MANUAL_TURRET_SPEED = 0.05;
     private static final double JOYSTICK_DEADZONE = 0.10;
-    private static final double POLLEN_STICK_SIGN = 0.5;
-    private static final double NECTAR_STICK_SIGN = 0.5;
+    private static final double POLLEN_STICK_SIGN = 1.0;
+    private static final double NECTAR_STICK_SIGN = 1.0;
 
     // ---------------- Odometry aiming constants ----------------
     // These are "public static" (not final) so you can change them live from
@@ -84,7 +84,7 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     //                  (command 0.3 and 0.7, measure the angle between them,
     //                   SERVO_PER_RAD = 0.4 / thatAngleInRadians)
     //   SERVO_SIGN   : flip to -1.0 if the turret swings away from the hive
-    public static double SERVO_CENTER  = 0.5;   // straight back (re-set any time with Gamepad 2 OPTIONS)
+    public static double SERVO_CENTER  = 0.5;   // straight (0.5)
     public static double SERVO_PER_RAD = 0.55;  // estimate: 0.2 of servo = 15 deg. RE-MEASURE once the turret stops slipping
     public static double SERVO_SIGN    = 1.0;
 
@@ -165,12 +165,12 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     // When true, the nectar servo is held at NECTAR_CAMERA_POSITION every loop.
     // Find the value where the nectar turret (camera) points straight back, live in Dashboard.
     public static boolean HOLD_NECTAR = false;
-    public static double NECTAR_CAMERA_POSITION = 0.5;
+    public static double NECTAR_CAMERA_POSITION = 0.0;
     // (HOLD_NECTAR is only used when NECTAR_MANUAL = false.)
 
-    // ---------------- Nectar turret: manual only ----------------
+    // ---------------- Nectar turret: auto in odometry mode, manual otherwise ----------------
     // Nectar goes to NECTAR_START_POSITION at START and then only moves with
-    // Gamepad 2's RIGHT stick (in any mode). It never aims by itself.
+    // Gamepad 2's RIGHT stick. In odometry mode it aims at the hive by itself.
     // The Limelight rides on nectar, so the code uses nectar's angle to know where
     // the camera is looking (for pollen's Limelight aim and the trim).
     public static boolean NECTAR_MANUAL = true;      // false = old behavior (nectar not moved, see HOLD_NECTAR)
@@ -217,7 +217,7 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
     private Servo flowerServo;
     private Servo flowerServo2;
-    private Servo nectarServo;   // only used to hold the camera still (HOLD_NECTAR)
+    private Servo nectarServo;   // nectar turret, carries the Limelight
     private Servo light;         // goBILDA RGB Indicator Light ("light")
 
     private IMU imu;
@@ -266,9 +266,10 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
     private final ElapsedTime tagSeenTimer = new ElapsedTime();
 
     // Nectar (manual) state.
-    private double nectarPos = 0.5;                     // last commanded nectar servo position
+    private double nectarPos = 0.0;                     // last commanded nectar servo position
     private final ElapsedTime nectarMovedTimer = new ElapsedTime();   // time since nectar last moved
     private boolean tagsEverSeen = false;
+    private double nectarSettleRef = 0.0;              // used to tell when nectar really moved
 
     // Kalman filter state: how unsure we are about X and Y right now (inches).
     private double varianceX = MODEL_VARIANCE;
@@ -532,14 +533,17 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            // ---------------- Hold the camera (nectar turret) still ----------------
+            // ---------------- Nectar turret: Gamepad 2 right stick X (except odometry mode) ----------------
             if (NECTAR_MANUAL) {
-                // Gamepad 2 RIGHT stick moves nectar, in any mode.
-                if (Math.abs(gamepad2.right_stick_x) >= JOYSTICK_DEADZONE) {
-                    nectarPos = Range.clip(
-                            nectarPos + NECTAR_STICK_SIGN * gamepad2.right_stick_x * MANUAL_TURRET_SPEED,
+                double nectarStick = gamepad2.right_stick_x;
+                if (turretMode != TurretMode.ODOMETRY && Math.abs(nectarStick) >= JOYSTICK_DEADZONE) {
+                    double newPos = Range.clip(
+                            nectarPos + NECTAR_STICK_SIGN * nectarStick * MANUAL_TURRET_SPEED,
                             NECTAR_SERVO_MIN, NECTAR_SERVO_MAX);
-                    nectarMovedTimer.reset();
+                    if (newPos != nectarPos) {
+                        nectarPos = newPos;
+                        nectarMovedTimer.reset();   // camera is moving, don't trust it yet
+                    }
                 }
                 nectarServo.setPosition(nectarPos);
             } else if (HOLD_NECTAR) {
@@ -764,6 +768,20 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 double target = Range.clip(rawTarget, SERVO_MIN, SERVO_MAX);
                 pollenAligner.setManualPosition(target);
 
+                // Nectar aims at the same hive, using its own servo calibration.
+                if (NECTAR_MANUAL) {
+                    double nectarTarget = Range.clip(
+                            NECTAR_SERVO_CENTER + NECTAR_SERVO_SIGN * Math.toRadians(aimAngleDeg) * NECTAR_SERVO_PER_RAD,
+                            NECTAR_SERVO_MIN, NECTAR_SERVO_MAX);
+                    nectarPos = nectarTarget;
+                    nectarServo.setPosition(nectarPos);
+                    // Only count real moves, so tiny changes don't block the camera forever.
+                    if (Math.abs(nectarPos - nectarSettleRef) > AIMED_SETTLE_TOLERANCE) {
+                        nectarMovedTimer.reset();
+                        nectarSettleRef = nectarPos;
+                    }
+                }
+
                 // Aimed = target is inside the servo range and has held still for a moment.
                 boolean inRange = rawTarget >= SERVO_MIN && rawTarget <= SERVO_MAX;
                 if (lastAimTarget < 0 || Math.abs(target - lastAimTarget) > AIMED_SETTLE_TOLERANCE) {
@@ -806,8 +824,8 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
                 double joystick = NECTAR_MANUAL
                         ? gamepad2.left_stick_x
                         : ((Math.abs(gamepad2.right_stick_x) > JOYSTICK_DEADZONE)
-                        ? gamepad2.right_stick_x
-                        : gamepad2.left_stick_x);
+                           ? gamepad2.right_stick_x
+                           : gamepad2.left_stick_x);
 
                 double pollenStick = POLLEN_STICK_SIGN * joystick;
 
@@ -1117,7 +1135,7 @@ public class Qualifier2SmartShotOdoNew extends LinearOpMode {
 
         private final double minPosition = 0.0;
         private final double maxPosition = 1.0;
-        private double currentPosition = 0.3;
+        private double currentPosition = 0.0;
         private double power = 0;
         private double offset = 0;
 
