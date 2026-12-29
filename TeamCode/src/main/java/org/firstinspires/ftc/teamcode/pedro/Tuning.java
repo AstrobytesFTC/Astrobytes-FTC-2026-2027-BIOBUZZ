@@ -17,20 +17,4 @@ public class Tuning {
         return new MecanumTuner();
     }
 
-    @Tuner
-    public static Procedure tests() {
-        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), null, null);
-    }
-
-    @Tuner
-    public static Procedure pinpointTuner() {
-        return new PinpointTuner();
-    }
-
-    @Tuner
-    public static Procedure foresightTuner() {
-        return new ForesightTuner((hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
-    }
-
-
 }
